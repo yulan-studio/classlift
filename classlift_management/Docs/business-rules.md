@@ -30,6 +30,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
 5. Monthly Plan invoices are created by Stripe Subscription billing and synchronized through Stripe webhooks. ClassLift does not run a separate monthly invoice-generation job.
 6. Plan Trial timing and the transition from Trial to paid subscription are owned by Stripe Subscription. ClassLift does not independently activate expired Plan Trials through a daily billing job.
 7. The 30-day Stripe Trial applies only to an organization's first Plan subscription. Changing an existing Plan does not start a new Trial and uses the normal paid Subscription flow.
+8. Plan changes must be completed through Stripe Checkout. The platform must not activate or switch a Plan by directly changing only the local subscription record.
 
 ## Course registration messaging
 

@@ -140,7 +140,6 @@ builder.Services.AddScoped<StripeService>();
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
 builder.Services.AddScoped<DunningService>();
 builder.Services.AddScoped<DailyDunningJob>();
-builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<OrganizationService>();
 //Register cache
 builder.Services.AddMemoryCache();
