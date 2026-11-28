@@ -29,9 +29,9 @@ public class OrganizationService
     }
 
     /// <summary>
-    /// Schedules cancellation at the end of the current Stripe billing period
-    /// when an organization administrator voluntarily cancels.
-    /// The local subscription remains usable until Stripe confirms cancellation.
+    /// 为机构管理员安排当前 Plan 在 Stripe 当前计费周期结束时取消。
+    /// 这个入口只处理 Plan，不会取消任何 Add-on；Add-on 必须单独操作。
+    /// 本地 Plan 在收到 Stripe 删除 Webhook 前仍然保持可用。
     /// </summary>
     public async Task RequestOrganizationCancellationAsync(int organizationId, CancellationToken cancellationToken = default)
     {
@@ -40,16 +40,77 @@ public class OrganizationService
             .SingleOrDefaultAsync(o => o.OrganizationId == organizationId, cancellationToken);
         if (organization == null) throw new InvalidOperationException("Organization not found.");
 
-        foreach (var subscription in organization.OrganizationSubscriptions
-                     .Where(s => s.Status is SubscriptionStatus.Active or SubscriptionStatus.Trial))
-            await _stripe.CancelStripeSubscriptionAsync(subscription.StripeSubscriptionId!, false, cancellationToken);
+        var subscription = organization.OrganizationSubscriptions
+            .Where(s => s.Status is SubscriptionStatus.Active or SubscriptionStatus.Trial or SubscriptionStatus.PastDue)
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefault();
+        if (subscription == null)
+            throw new InvalidOperationException("The organization does not have a cancellable Plan subscription.");
 
-        var addOnSubscriptions = await _context.OrganizationAddOnSubscriptions
-            .Where(s => s.OrganizationId == organizationId)
-            .ToListAsync(cancellationToken);
-        foreach (var subscription in addOnSubscriptions
-                     .Where(s => s.Status is AddOnStatus.Active or AddOnStatus.Trial))
-            await _stripe.CancelStripeSubscriptionAsync(subscription.StripeSubscriptionId!, false, cancellationToken);
+        if (string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
+            throw new InvalidOperationException("The Plan does not have a Stripe Subscription ID.");
+
+        if (subscription.CancelAtPeriodEnd)
+            throw new InvalidOperationException("The Plan is already scheduled for cancellation.");
+
+        var alreadyRequested = await _context.SubscriptionCancellationRequestItems
+            .AnyAsync(i => i.Scope == "Plan" &&
+                           i.OrganizationSubscriptionId == subscription.OrganizationSubscriptionId &&
+                           (i.Status == "CancellationRequested" || i.Status == "Cancelled"),
+                cancellationToken);
+        if (alreadyRequested)
+            throw new InvalidOperationException("Cancellation has already been requested for this Plan.");
+
+        var request = new SubscriptionCancellationRequest
+        {
+            OrganizationId = organizationId,
+            CancellationType = "OrganizationRequested",
+            Status = "Pending",
+            Reason = "Organization administrator requested Plan cancellation at period end.",
+            CreatedAt = DateTime.UtcNow
+        };
+        var item = new SubscriptionCancellationRequestItem
+        {
+            Request = request,
+            Scope = "Plan",
+            OrganizationSubscriptionId = subscription.OrganizationSubscriptionId,
+            StripeSubscriptionId = subscription.StripeSubscriptionId,
+            Status = "Pending"
+        };
+        request.Items.Add(item);
+        _context.SubscriptionCancellationRequests.Add(request);
+
+        try
+        {
+            // 只设置 Stripe cancel_at_period_end=true，当前周期仍然可以使用 Plan。
+            await _stripe.CancelStripeSubscriptionAsync(
+                subscription.StripeSubscriptionId,
+                immediately: false,
+                cancellationToken);
+
+            item.Status = "CancellationRequested";
+            item.CancellationRequestedAt = DateTime.UtcNow;
+            request.Status = "WaitingForPlanWebhook";
+            request.PlanCancellationRequestedAt = DateTime.UtcNow;
+            request.LastError = null;
+
+            // 这些字段用于页面显示“已安排取消”，不是最终取消状态。
+            subscription.CancelAtPeriodEnd = true;
+            subscription.AutoRenew = 0;
+            subscription.UpdatedAt = DateTime.UtcNow;
+        }
+        catch (Exception ex)
+        {
+            item.Status = "Failed";
+            item.LastError = ex.Message;
+            request.Status = "Failed";
+            request.LastError = ex.Message;
+            request.RetryCount++;
+            await _context.SaveChangesAsync(cancellationToken);
+            throw;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>

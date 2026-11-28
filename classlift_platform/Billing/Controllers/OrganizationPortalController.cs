@@ -34,7 +34,7 @@ public sealed class OrganizationPortalController : Controller
         try
         {
             await _organizationService.RequestOrganizationCancellationAsync(organizationId.Value, cancellationToken);
-            TempData["Success"] = "Cancellation scheduled for the end of the current billing period.";
+            TempData["Success"] = "Plan cancellation scheduled for the end of the current billing period. Add-ons are managed separately.";
         }
         catch (StripeException)
         {

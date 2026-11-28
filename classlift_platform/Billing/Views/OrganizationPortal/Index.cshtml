@@ -10,20 +10,28 @@
     <span class="badge @(Model.Organization.IsActive == true ? "bg-success" : "bg-secondary")">
         @(Model.Organization.IsActive == true ? "Active" : "Inactive")
     </span>
-    @if (Model.Organization.IsActive == true)
+    @if (Model.Organization.IsActive == true && Model.CurrentSubscription?.CancelAtPeriodEnd != true)
     {
         <form asp-action="RequestCancellation" method="post" class="mt-2">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-outline-danger btn-sm"
-                    onclick="return confirm('Cancel at the end of the current billing period?');">
-                Cancel organization at period end
+                    onclick="return confirm('Cancel the Plan at the end of the current billing period? Add-ons will not be cancelled.');">
+                Cancel Plan at period end
             </button>
         </form>
+    }
+    else if (Model.CurrentSubscription?.CancelAtPeriodEnd == true)
+    {
+        <div class="alert alert-warning mt-2 mb-0">
+            Plan cancellation is scheduled for
+            <strong>@(Model.CurrentSubscription.EndDate?.ToLocalTime().ToString("yyyy-MM-dd") ?? "the end of the current billing period")</strong>.
+            The Plan remains available until then. Add-ons are managed separately.
+        </div>
     }
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4"><div class="card card-body"><small class="text-muted">Plan</small><strong>@(Model.CurrentSubscription?.Plan?.PlanName ?? "No active plan")</strong></div></div>
+    <div class="col-md-4"><div class="card card-body"><small class="text-muted">Plan</small><strong>@(Model.CurrentSubscription?.Plan?.PlanName ?? "No active plan")</strong>@if (Model.CurrentSubscription?.CancelAtPeriodEnd == true) {<small class="text-warning">Cancellation scheduled</small>}</div></div>
     <div class="col-md-4"><div class="card card-body"><small class="text-muted">Unpaid invoices</small><strong>@Model.Invoices.Count(i => i.TotalAmount > 0 && i.InvoiceStatus != "Paid" && i.InvoiceStatus != "Cancelled")</strong></div></div>
     <div class="col-md-4"><div class="card card-body"><small class="text-muted">Successful payments</small><strong>@Model.SuccessfulPayments.ToString("C")</strong></div></div>
 </div>
