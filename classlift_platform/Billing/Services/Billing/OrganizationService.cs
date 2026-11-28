@@ -148,6 +148,109 @@ public class OrganizationService
         return organization;
     }
 
+    /// <summary>
+    /// 启动第一阶段的人工 Add-on 取消流程。
+    ///
+    /// 这里只调用 Stripe 的取消 API，并将请求状态保存到本地持久化表；
+    /// 不能在这里直接把本地 Add-on 改成 Cancelled，因为 Stripe 可能调用失败，
+    /// 而且真正的取消结果必须以 customer.subscription.deleted Webhook 为准。
+    /// 收到 Webhook 后，再由 Webhook 处理逻辑更新本地 Add-on 状态。
+    /// </summary>
+    public async Task RequestManualAddOnCancellationAsync(
+        int organizationId,
+        int organizationAddOnSubscriptionId,
+        string? requestedByUserId = null,
+        string? reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        var addOnSubscription = await _context.OrganizationAddOnSubscriptions
+            .SingleOrDefaultAsync(s =>
+                s.OrganizationAddOnSubscriptionId == organizationAddOnSubscriptionId &&
+                s.OrganizationId == organizationId,
+                cancellationToken);
+
+        if (addOnSubscription == null)
+            throw new InvalidOperationException("Add-on subscription not found.");
+
+        if (addOnSubscription.Status == AddOnStatus.Cancelled)
+            throw new InvalidOperationException("This Add-on is already cancelled.");
+
+        if (string.IsNullOrWhiteSpace(addOnSubscription.StripeSubscriptionId))
+            throw new InvalidOperationException("The Add-on does not have a Stripe Subscription ID.");
+
+        // 一个机构可以有多个 Add-on。复用未完成的主请求，避免每点击一次
+        // Cancel Add-on 就创建一条互相独立的机构取消流程。
+        var request = await _context.SubscriptionCancellationRequests
+            .Include(r => r.Items)
+            .Where(r => r.OrganizationId == organizationId &&
+                        r.Status != "Completed" && r.Status != "Failed")
+            .OrderByDescending(r => r.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (request == null)
+        {
+            request = new SubscriptionCancellationRequest
+            {
+                OrganizationId = organizationId,
+                CancellationType = "ClassLiftForced",
+                Status = "CancellingAddOns",
+                RequestedByUserId = requestedByUserId,
+                Reason = reason,
+                CreatedAt = DateTime.UtcNow
+            };
+            _context.SubscriptionCancellationRequests.Add(request);
+        }
+
+        // 明细表负责记录当前 Add-on 是否已经发起取消、是否成功、是否失败。
+        var item = request.Items.FirstOrDefault(i =>
+            i.Scope == "AddOn" &&
+            i.OrganizationAddOnSubscriptionId == organizationAddOnSubscriptionId);
+
+        if (item?.Status == "CancellationRequested")
+            throw new InvalidOperationException("Cancellation has already been requested for this Add-on.");
+
+        item ??= new SubscriptionCancellationRequestItem
+        {
+            Request = request,
+            Scope = "AddOn",
+            OrganizationAddOnSubscriptionId = organizationAddOnSubscriptionId,
+            StripeSubscriptionId = addOnSubscription.StripeSubscriptionId,
+            Status = "Pending"
+        };
+
+        if (!request.Items.Contains(item))
+            request.Items.Add(item);
+
+        try
+        {
+            // Stripe 取消成功只代表 Stripe 接受了请求，不代表 Webhook 已经到达；
+            // 因此先保存 CancellationRequested，等待异步 Webhook 完成最终状态更新。
+            await _stripe.CancelStripeSubscriptionAsync(
+                addOnSubscription.StripeSubscriptionId,
+                immediately: true,
+                cancellationToken);
+
+            item.Status = "CancellationRequested";
+            item.CancellationRequestedAt = DateTime.UtcNow;
+            item.LastError = null;
+            request.Status = "WaitingForAddOnWebhooks";
+            request.LastError = null;
+        }
+        catch (Exception ex)
+        {
+            // 保留错误和重试次数，方便管理员后续重新发起取消。
+            item.Status = "Failed";
+            item.LastError = ex.Message;
+            request.Status = "Failed";
+            request.LastError = ex.Message;
+            request.RetryCount++;
+            await _context.SaveChangesAsync(cancellationToken);
+            throw;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteOrganizationAsync(int organizationId)
     {
         var organization = await _context.Organizations

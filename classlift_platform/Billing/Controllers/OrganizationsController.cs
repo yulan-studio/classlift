@@ -42,6 +42,34 @@ namespace Billing.Controllers
             }
         }
 
+        [HttpPost("CancelAddOn/{organizationId:int}/{subscriptionId:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelAddOn(
+            int organizationId,
+            int subscriptionId,
+            string? reason,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                // 这是 ClassLift 管理员的人工操作入口。API 只发起 Stripe 取消请求，
+                // 本地 Add-on 状态要等 Stripe Webhook 确认后才会变成 Cancelled。
+                await _organizationService.RequestManualAddOnCancellationAsync(
+                    organizationId,
+                    subscriptionId,
+                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
+                    reason,
+                    cancellationToken);
+                TempData["Success"] = "Stripe Add-on cancellation requested. The local status will change after Stripe confirms the cancellation.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Details), new { id = organizationId });
+        }
+
         [HttpPost("Delete/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)

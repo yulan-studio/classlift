@@ -1,9 +1,9 @@
 namespace Billing.Models;
 
 /// <summary>
-/// Stores the durable state of a manually managed organization cancellation.
-/// Stripe cancellation is asynchronous, so the request must survive page
-/// reloads, application restarts, and delayed or repeated webhooks.
+/// 保存一次机构取消流程的持久化状态。
+/// Stripe 的取消操作是异步的，因此不能只依赖当前 HTTP 请求的内存状态；
+/// 即使页面刷新、应用重启，或者 Webhook 延迟/重复到达，系统仍然可以继续处理。
 /// </summary>
 public sealed class SubscriptionCancellationRequest
 {
@@ -21,5 +21,6 @@ public sealed class SubscriptionCancellationRequest
     public int RetryCount { get; set; }
 
     public Organization Organization { get; set; } = null!;
+    // 一次取消请求可以包含多个 Add-on 和一个 Plan，因此使用明细集合记录每一项。
     public ICollection<SubscriptionCancellationRequestItem> Items { get; set; } = new List<SubscriptionCancellationRequestItem>();
 }
