@@ -42,8 +42,12 @@ public sealed class StripeService
     public async Task<string> CreatePlanCheckoutSessionAsync(
         int organizationId,
         int planId,
+        string? createdByUserId = null,
         CancellationToken cancellationToken = default)
     {
+        // 此方法同时服务于机构管理员自助购买和 ClassLift 管理员协助购买。
+        // 两种场景都只创建 Stripe Checkout，不直接把本地 Plan 标记为 Active。
+        // 付款完成后必须由 checkout.session.completed / invoice.paid Webhook 同步本地状态。
         if (string.IsNullOrWhiteSpace(_settings.SecretKey))
             throw new InvalidOperationException("Stripe payments are not configured. Please contact support.");
         if (!Uri.TryCreate(_settings.PublicBaseUrl, UriKind.Absolute, out var baseUri) ||
@@ -77,6 +81,8 @@ public sealed class StripeService
             CoachCount = coachCount,
             MonthlyAmount = plan.PricePerCoach * coachCount,
             Status = "PendingPayment",
+            // 记录是哪位 ClassLift 管理员发起了后台协助付款；机构管理员自助购买时为空。
+            CreatedByUserId = createdByUserId,
             CreatedAt = DateTime.UtcNow,
             ExpiresAt = DateTime.UtcNow.AddDays(1)
         };

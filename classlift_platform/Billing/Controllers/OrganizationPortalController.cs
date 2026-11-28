@@ -57,7 +57,10 @@ public sealed class OrganizationPortalController : Controller
         if (organizationId == null) return Forbid();
         try
         {
-            var url = await _stripe.CreatePlanCheckoutSessionAsync(organizationId.Value, planId, cancellationToken);
+            var url = await _stripe.CreatePlanCheckoutSessionAsync(
+                organizationId.Value,
+                planId,
+                cancellationToken: cancellationToken);
             return Redirect(url);
         }
         catch (InvalidOperationException ex)
