@@ -870,21 +870,54 @@ public sealed class StripeService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// 处理 Stripe 的 Add-on customer.subscription.deleted Webhook。
+    ///
+    /// 该事件表示 Stripe 已经确认 Add-on 被取消。方法会同步更新本地
+    /// Add-on 订阅和当前 Add-on 的取消流程明细。每条请求只对应一个 Add-on，
+    /// 不判断机构其他 Add-on 的状态。
+    /// </summary>
     public async Task ProcessAddOnSubscriptionDeletedAsync(
         Subscription stripeSubscription,
         CancellationToken cancellationToken = default)
     {
+        // Stripe 的 customer.subscription.deleted 是 Add-on 真正取消的确认；
+        // 在收到这个 Webhook 之前，不能把本地 Add-on 当作已取消。
         var local = await _db.OrganizationAddOnSubscriptions.SingleOrDefaultAsync(
             s => s.StripeSubscriptionId == stripeSubscription.Id, cancellationToken);
-        if (local == null) return;
 
         var now = DateTime.UtcNow;
-        local.Status = AddOnStatus.Cancelled;
-        local.AutoRenew = false;
-        local.CancelAtPeriodEnd = false;
-        local.CancelledAt ??= now;
-        local.EndDate ??= now;
-        local.UpdatedAt = now;
+        if (local != null)
+        {
+            local.Status = AddOnStatus.Cancelled;
+            local.AutoRenew = false;
+            local.CancelAtPeriodEnd = false;
+            local.CancelledAt ??= now;
+            local.EndDate ??= now;
+            local.UpdatedAt = now;
+        }
+
+        // Webhook 可能重复到达，因此更新使用幂等查询；已经是 Cancelled 时不重复创建记录。
+        var cancellationItems = await _db.SubscriptionCancellationRequestItems
+            .Include(i => i.Request)
+            .Where(i => i.Scope == "AddOn" && i.StripeSubscriptionId == stripeSubscription.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in cancellationItems)
+        {
+            // 同一个 Stripe Webhook 可能被重复投递；重复处理只会覆盖相同状态，
+            // 不会创建新的取消请求或重复产生本地取消记录。
+            item.Status = "Cancelled";
+            item.CancelledAt ??= now;
+            item.LastError = null;
+
+            // 当前请求只对应这个 Add-on；收到它的 deleted Webhook 后，
+            // 立即完成当前请求，不检查机构其他 Add-on。
+            item.Request.Status = "Completed";
+            item.Request.AddOnsCompletedAt ??= now;
+            item.Request.CompletedAt ??= now;
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 

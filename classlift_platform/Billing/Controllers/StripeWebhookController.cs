@@ -100,7 +100,11 @@ public sealed class StripeWebhookController : Controller
 			else if (stripeEvent.Type == "customer.subscription.deleted" && stripeEvent.Data.Object is Subscription deletedSubscription)
 			{
 				if (GetScope(deletedSubscription.Metadata) == BillingScope.AddOn)
+				{
+					// Add-on 的最终本地状态必须由 Stripe 删除 Webhook 确认，
+					// 不能仅根据管理员之前发出的取消请求直接修改。
 					await _stripe.ProcessAddOnSubscriptionDeletedAsync(deletedSubscription, cancellationToken);
+				}
 				else if (GetScope(deletedSubscription.Metadata) == BillingScope.Plan)
 				{
 					await _stripe.ProcessPlanSubscriptionDeletedAsync(deletedSubscription, cancellationToken);

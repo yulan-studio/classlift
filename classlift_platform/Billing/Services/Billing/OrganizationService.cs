@@ -178,38 +178,26 @@ public class OrganizationService
         if (string.IsNullOrWhiteSpace(addOnSubscription.StripeSubscriptionId))
             throw new InvalidOperationException("The Add-on does not have a Stripe Subscription ID.");
 
-        // 一个机构可以有多个 Add-on。复用未完成的主请求，避免每点击一次
-        // Cancel Add-on 就创建一条互相独立的机构取消流程。
-        var request = await _context.SubscriptionCancellationRequests
-            .Include(r => r.Items)
-            .Where(r => r.OrganizationId == organizationId &&
-                        r.Status != "Completed" && r.Status != "Failed")
-            .OrderByDescending(r => r.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        if (request == null)
-        {
-            request = new SubscriptionCancellationRequest
-            {
-                OrganizationId = organizationId,
-                CancellationType = "ClassLiftForced",
-                Status = "CancellingAddOns",
-                RequestedByUserId = requestedByUserId,
-                Reason = reason,
-                CreatedAt = DateTime.UtcNow
-            };
-            _context.SubscriptionCancellationRequests.Add(request);
-        }
-
-        // 明细表负责记录当前 Add-on 是否已经发起取消、是否成功、是否失败。
-        var item = request.Items.FirstOrDefault(i =>
-            i.Scope == "AddOn" &&
-            i.OrganizationAddOnSubscriptionId == organizationAddOnSubscriptionId);
-
-        if (item?.Status == "CancellationRequested")
+        // 每次人工操作只针对当前点击的一个 Add-on，因此每个 Add-on
+        // 都建立独立的取消请求，不判断机构其他 Add-on 的状态。
+        var existingRequest = await _context.SubscriptionCancellationRequestItems
+            .AnyAsync(i => i.Scope == "AddOn" &&
+                           i.OrganizationAddOnSubscriptionId == organizationAddOnSubscriptionId &&
+                           (i.Status == "CancellationRequested" || i.Status == "Cancelled"),
+                cancellationToken);
+        if (existingRequest)
             throw new InvalidOperationException("Cancellation has already been requested for this Add-on.");
 
-        item ??= new SubscriptionCancellationRequestItem
+        var request = new SubscriptionCancellationRequest
+        {
+            OrganizationId = organizationId,
+            CancellationType = "ClassLiftForced",
+            Status = "CancellingAddOns",
+            RequestedByUserId = requestedByUserId,
+            Reason = reason,
+            CreatedAt = DateTime.UtcNow
+        };
+        var item = new SubscriptionCancellationRequestItem
         {
             Request = request,
             Scope = "AddOn",
@@ -217,9 +205,8 @@ public class OrganizationService
             StripeSubscriptionId = addOnSubscription.StripeSubscriptionId,
             Status = "Pending"
         };
-
-        if (!request.Items.Contains(item))
-            request.Items.Add(item);
+        request.Items.Add(item);
+        _context.SubscriptionCancellationRequests.Add(request);
 
         try
         {
@@ -233,7 +220,7 @@ public class OrganizationService
             item.Status = "CancellationRequested";
             item.CancellationRequestedAt = DateTime.UtcNow;
             item.LastError = null;
-            request.Status = "WaitingForAddOnWebhooks";
+            request.Status = "WaitingForAddOnWebhook";
             request.LastError = null;
         }
         catch (Exception ex)
