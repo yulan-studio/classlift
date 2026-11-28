@@ -586,7 +586,11 @@ public sealed class StripeService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>同步 Plan Stripe Subscription 的状态和按周期取消标记。</summary>
+    /// <summary>
+    /// 处理 Plan 的 customer.subscription.updated Webhook。
+    /// 该事件用于同步 Stripe 的 cancel_at_period_end 状态；它不代表
+    /// Plan 已经取消，真正取消必须等待 customer.subscription.deleted。
+    /// </summary>
     public async Task ProcessPlanSubscriptionUpdatedAsync(Subscription stripeSubscription, CancellationToken cancellationToken = default)
     {
         var local = await _db.OrganizationSubscriptions.SingleOrDefaultAsync(
@@ -601,6 +605,24 @@ public sealed class StripeService
         local.CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd;
         local.AutoRenew = stripeSubscription.CancelAtPeriodEnd ? (sbyte)0 : (sbyte)1;
         local.UpdatedAt = DateTime.UtcNow;
+
+        // 同步与当前 Stripe Plan 对应的取消请求。这样页面刷新时可以显示
+        // “已安排取消”，而不是等待最终 deleted Webhook 才知道请求已生效。
+        var cancellationItems = await _db.SubscriptionCancellationRequestItems
+            .Include(i => i.Request)
+            .Where(i => i.Scope == "Plan" && i.StripeSubscriptionId == stripeSubscription.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var item in cancellationItems)
+        {
+            if (stripeSubscription.CancelAtPeriodEnd)
+            {
+                item.Status = "CancellationRequested";
+                item.CancellationRequestedAt ??= DateTime.UtcNow;
+                item.Request.Status = "WaitingForPlanWebhook";
+                item.Request.LastError = null;
+            }
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
