@@ -94,7 +94,10 @@ namespace Billing.Services.Provisioning
                     ContactName = model.ContactName,
                     ContactEmail = model.ContactEmail,
                     ContactPhone = model.ContactPhone,
-                    CurrentPlanId = plan.PlanId,
+                    // 机构创建时只创建 Organization 和 tenant database。
+                    // Plan Trial 会在机构选择 Plan 并完成 Stripe Checkout 时创建，
+                    // 因此这里不能提前写入本地 Trial subscription。
+                    CurrentPlanId = null,
                     IsActive = true,
                     CreatedAt = DateTime.UtcNow,
                     CreatedBy = createdBy
@@ -133,45 +136,6 @@ namespace Billing.Services.Provisioning
                 };
 
                 _context.Tenantregistries.Add(tenant);
-
-                // 5. Create Subscription
-                var subscription = new OrganizationSubscription
-                {
-                    OrganizationId = organization.OrganizationId,
-                    PlanId = plan.PlanId,
-                    StartDate = DateTime.UtcNow,
-                    EndDate = null,
-                    Status = SubscriptionStatus.Trial,
-                    IsTrial = 1,
-                    TrialStartDate = DateTime.UtcNow,
-                    TrialEndDate = DateTime.UtcNow.AddDays(30),
-                    ActivatedAt = null,
-                    CancelledAt = null,
-                    AutoRenew = 1,
-                    MonthlyPricePerCoach = plan.PricePerCoach,
-                    CreatedAt = DateTime.UtcNow
-                };
-
-                _context.OrganizationSubscriptions.Add(subscription);
-                await _context.SaveChangesAsync();
-
-                // 6. Create SubscriptionEvent
-                var subscriptionEvent = new SubscriptionEvent
-                {
-                    OrganizationId = organization.OrganizationId,
-                    OrganizationSubscriptionId = subscription.OrganizationSubscriptionId,
-                    EventType = SubscriptionEventTypes.TrialStarted,
-                    OldPlanId = null,
-                    NewPlanId = plan.PlanId,
-                    OldStatus = null,
-                    NewStatus = SubscriptionStatus.Trial,
-                    EffectiveAt = DateTime.UtcNow,
-                    CreatedAt = DateTime.UtcNow,
-                    CreatedBy = createdBy,
-                    Reason = "30-day free trial started"
-                };
-
-                _context.SubscriptionEvents.Add(subscriptionEvent);
 
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();

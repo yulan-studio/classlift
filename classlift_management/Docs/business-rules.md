@@ -28,6 +28,8 @@ This file is the concise, canonical record of business rules confirmed by the pr
 3. If payment is still unsuccessful when the grace period ends, the Plan subscription is cancelled and paid-only access is removed.
 4. Plan subscription invoices do not use a manual due date. They record `PastDueSince` and `GracePeriodEndDate` for payment-recovery tracking.
 5. Monthly Plan invoices are created by Stripe Subscription billing and synchronized through Stripe webhooks. ClassLift does not run a separate monthly invoice-generation job.
+6. Plan Trial timing and the transition from Trial to paid subscription are owned by Stripe Subscription. ClassLift does not independently activate expired Plan Trials through a daily billing job.
+7. The 30-day Stripe Trial applies only to an organization's first Plan subscription. Changing an existing Plan does not start a new Trial and uses the normal paid Subscription flow.
 
 ## Course registration messaging
 

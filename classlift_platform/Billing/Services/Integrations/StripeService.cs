@@ -65,6 +65,10 @@ public sealed class StripeService
             throw new InvalidOperationException("Organization is already subscribed to this plan.");
 
         var coachCount = Math.Max(1, await _invoices.GetCoachCountAsync(organizationId));
+        // 只有机构第一次购买 Plan 才享有 Stripe Trial。
+        // 已有 Active/Trial subscription 的机构执行 Change Plan 时不重新开始 Trial。
+        var isInitialSubscription = existing == null;
+        var trialPeriodDays = isInitialSubscription ? 30 : 0;
         var pendingChange = new PendingPlanChange
         {
             OrganizationId = organizationId,
@@ -87,8 +91,15 @@ public sealed class StripeService
             ["organization_id"] = organizationId.ToString(),
             ["plan_id"] = planId.ToString(),
             ["coach_count"] = coachCount.ToString(),
-            ["pending_plan_change_id"] = pendingChange.PendingPlanChangeId.ToString()
+            ["pending_plan_change_id"] = pendingChange.PendingPlanChangeId.ToString(),
+            ["is_initial_subscription"] = isInitialSubscription.ToString().ToLowerInvariant()
         };
+        var subscriptionData = new SessionSubscriptionDataOptions
+        {
+            Metadata = metadata
+        };
+        if (trialPeriodDays > 0)
+            subscriptionData.TrialPeriodDays = trialPeriodDays;
         var session = await new SessionService().CreateAsync(new SessionCreateOptions
         {
             Mode = "subscription",
@@ -96,7 +107,8 @@ public sealed class StripeService
             CancelUrl = $"{baseUrl}/organization?payment=cancelled",
             ClientReferenceId = $"organization:{organizationId}:plan:{planId}",
             Metadata = metadata,
-            SubscriptionData = new SessionSubscriptionDataOptions { Metadata = metadata },
+            // 首次购买时 Stripe 管理 30 天 Trial；Change Plan 时不设置 Trial。
+            SubscriptionData = subscriptionData,
             LineItems = new List<SessionLineItemOptions>
             {
                 new()
@@ -307,6 +319,9 @@ public sealed class StripeService
             throw new InvalidOperationException("Pending Plan change was not found for the Stripe Checkout session.");
 
         var now = DateTime.UtcNow;
+        var isInitialSubscription = session.Metadata.TryGetValue("is_initial_subscription", out var initialValue) &&
+                                     bool.TryParse(initialValue, out var initial) && initial;
+        var trialEnd = now.AddDays(30);
         var current = await _db.OrganizationSubscriptions
             .Where(s => s.OrganizationId == organizationId &&
                         (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
@@ -325,9 +340,11 @@ public sealed class StripeService
             OrganizationId = organizationId,
             PlanId = planId,
             StartDate = now,
-            Status = SubscriptionStatus.Active,
-            IsTrial = 0,
-            ActivatedAt = now,
+            Status = isInitialSubscription ? SubscriptionStatus.Trial : SubscriptionStatus.Active,
+            IsTrial = isInitialSubscription ? (sbyte)1 : (sbyte)0,
+            TrialStartDate = isInitialSubscription ? now : null,
+            TrialEndDate = isInitialSubscription ? trialEnd : null,
+            ActivatedAt = isInitialSubscription ? null : now,
             AutoRenew = 1,
             MonthlyPricePerCoach = plan.PricePerCoach,
             StripeSubscriptionId = session.SubscriptionId,

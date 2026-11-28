@@ -7,27 +7,15 @@ namespace Billing.Controllers
     [Route("Billing")]
     public class BillingController : Controller
     {
-        private readonly DailyBillingJob _dailyBillingJob;
 
-        public BillingController(DailyBillingJob dailyBillingJob)
+        public BillingController()
         {
-            _dailyBillingJob = dailyBillingJob;
         }
 
         [HttpGet("")]
         public IActionResult Index()
         {
             return View();
-        }
-
-        [HttpPost("RunDailyJob")]
-        public async Task<IActionResult> RunDailyJob()
-        {
-            await _dailyBillingJob.RunAsync();
-
-            TempData["Success"] = "Daily billing completed successfully.";
-
-            return RedirectToAction(nameof(Index));
         }
 
     }

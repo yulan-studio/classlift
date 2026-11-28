@@ -135,7 +135,6 @@ builder.Services.AddDbContext<BillingDbContext>(options =>
 
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<BillingRunService>();
-builder.Services.AddScoped<DailyBillingJob>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<StripeService>();
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
@@ -239,11 +238,8 @@ using (var scope = app.Services.CreateScope())
         "0 2 * * *",
         jobOptions);
 
-    recurringJobManager.AddOrUpdate<DailyBillingJob>(
-        "daily-billing",
-        job => job.RunAsync(),
-        "0 3 * * *",
-        jobOptions);
+    // Trial 和正式 Plan 账单由 Stripe Subscription 管理；不再注册本地 DailyBillingJob。
+    recurringJobManager.RemoveIfExists("daily-billing");
 
 }
 
