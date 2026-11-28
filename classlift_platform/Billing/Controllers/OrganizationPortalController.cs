@@ -20,9 +20,28 @@ public sealed class OrganizationPortalController : Controller
     private readonly BillingDbContext _context;
     private readonly StripeService _stripe;
     private readonly PlatformInvoiceService _invoices;
+    private readonly OrganizationService _organizationService;
 
-    public OrganizationPortalController(BillingDbContext context, StripeService stripe, PlatformInvoiceService invoices)
-    { _context = context; _stripe = stripe; _invoices = invoices; }
+    public OrganizationPortalController(BillingDbContext context, StripeService stripe, PlatformInvoiceService invoices, OrganizationService organizationService)
+    { _context = context; _stripe = stripe; _invoices = invoices; _organizationService = organizationService; }
+
+    [HttpPost("cancel")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> RequestCancellation(CancellationToken cancellationToken)
+    {
+        var organizationId = await GetOrganizationIdAsync(cancellationToken);
+        if (organizationId == null) return Forbid();
+        try
+        {
+            await _organizationService.RequestOrganizationCancellationAsync(organizationId.Value, cancellationToken);
+            TempData["Success"] = "Cancellation scheduled for the end of the current billing period.";
+        }
+        catch (StripeException)
+        {
+            TempData["Error"] = "Stripe could not schedule the cancellation. Please try again or contact support.";
+        }
+        return RedirectToAction(nameof(Index));
+    }
 
     [HttpGet("plan")]
     public async Task<IActionResult> Plan(CancellationToken cancellationToken)

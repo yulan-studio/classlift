@@ -10,6 +10,16 @@
     <span class="badge @(Model.Organization.IsActive == true ? "bg-success" : "bg-secondary")">
         @(Model.Organization.IsActive == true ? "Active" : "Inactive")
     </span>
+    @if (Model.Organization.IsActive == true)
+    {
+        <form asp-action="RequestCancellation" method="post" class="mt-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-outline-danger btn-sm"
+                    onclick="return confirm('Cancel at the end of the current billing period?');">
+                Cancel organization at period end
+            </button>
+        </form>
+    }
 </div>
 
 <div class="row g-3 mb-4">

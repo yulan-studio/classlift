@@ -1,6 +1,7 @@
 using Billing.Models;
 using Billing.Constants;
 using Billing.Services.Integrations;
+using Billing.Services.Billing;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Stripe;
@@ -15,13 +16,16 @@ namespace Billing.Controllers;
 public sealed class StripeWebhookController : Controller
 {
     private readonly StripeService _stripe;
+    private readonly OrganizationService _organizationService;
     private readonly ILogger<StripeWebhookController> _logger;
 
     public StripeWebhookController(
         StripeService stripe,
+        OrganizationService organizationService,
         ILogger<StripeWebhookController> logger)
     {
         _stripe = stripe;
+        _organizationService = organizationService;
         _logger = logger;
     }
 
@@ -98,7 +102,13 @@ public sealed class StripeWebhookController : Controller
 				if (GetScope(deletedSubscription.Metadata) == BillingScope.AddOn)
 					await _stripe.ProcessAddOnSubscriptionDeletedAsync(deletedSubscription, cancellationToken);
 				else if (GetScope(deletedSubscription.Metadata) == BillingScope.Plan)
+				{
 					await _stripe.ProcessPlanSubscriptionDeletedAsync(deletedSubscription, cancellationToken);
+					// Stripe 已确认周期结束，执行与 ClassLift 管理员立即停用
+					// 相同的本地 Organization、tenant、subscription 和事件清理。
+					await _organizationService.FinalizeStripeOrganizationCancellationAsync(
+						deletedSubscription.Id, cancellationToken);
+				}
 				else
 					_logger.LogInformation("Ignoring customer.subscription.deleted outside a supported billing scope. EventId={EventId}", stripeEvent.Id);
 			}

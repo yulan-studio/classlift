@@ -908,4 +908,32 @@ public sealed class StripeService
         StripeConfiguration.ApiKey = _settings.SecretKey;
         return (await new SessionService().GetAsync(sessionId, cancellationToken: cancellationToken)).Url;
     }
+
+    /// <summary>
+    /// Cancels a Stripe Subscription either immediately or at the end of the
+    /// current paid period. The local subscription is updated by the Stripe
+    /// subscription webhook, so Stripe remains the source of truth.
+    /// </summary>
+    public async Task CancelStripeSubscriptionAsync(
+        string stripeSubscriptionId,
+        bool immediately,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(stripeSubscriptionId)) return;
+        if (string.IsNullOrWhiteSpace(_settings.SecretKey))
+            throw new InvalidOperationException("Stripe payments are not configured. Please contact support.");
+
+        StripeConfiguration.ApiKey = _settings.SecretKey;
+        var service = new SubscriptionService();
+        if (immediately)
+        {
+            await service.CancelAsync(stripeSubscriptionId, cancellationToken: cancellationToken);
+            return;
+        }
+
+        await service.UpdateAsync(
+            stripeSubscriptionId,
+            new SubscriptionUpdateOptions { CancelAtPeriodEnd = true },
+            cancellationToken: cancellationToken);
+    }
 }

@@ -32,6 +32,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
 7. The 30-day Stripe Trial applies only to an organization's first Plan subscription. Changing an existing Plan does not start a new Trial and uses the normal paid Subscription flow.
 8. Plan changes must be completed through Stripe Checkout. The platform must not activate or switch a Plan by directly changing only the local subscription record.
 9. ClassLift Admin may assist an organization by creating a Stripe Checkout payment link, but the link is sent to an active organization administrator, who enters the payment information and completes the payment. ClassLift Admin does not collect or enter the organization's card details.
+10. When an organization administrator cancels voluntarily, active Plan and Add-on Stripe Subscriptions are scheduled to cancel at the end of the current paid billing period. When ClassLift Admin forcibly disables an organization, the active Plan and Add-on Stripe Subscriptions are cancelled immediately.
 
 ## Course registration messaging
 
