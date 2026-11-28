@@ -192,6 +192,18 @@ namespace Billing.Controllers
             var tenant = await _context.Tenantregistries
                 .FirstOrDefaultAsync(t => t.OrganizationId == id);
 
+            var addOnSubscriptions = await _context.OrganizationAddOnSubscriptions
+                .Include(s => s.AddOn)
+                .Where(s => s.OrganizationId == id)
+                .OrderByDescending(s => s.CreatedAt)
+                .ToListAsync();
+
+            var cancellationItems = await _context.SubscriptionCancellationRequestItems
+                .Where(i => i.Request.OrganizationId == id &&
+                            i.Request.Status != "Completed" &&
+                            i.Request.Status != "Failed")
+                .ToListAsync();
+
             var totalRevenue = payments
                 .Where(p => p.PaymentStatus == PaymentStatus.Succeeded)
                 .Sum(p => p.Amount);
@@ -202,6 +214,8 @@ namespace Billing.Controllers
                 Subscriptions = subscriptions,
                 Invoices = invoices,
                 Payments = payments,
+                AddOnSubscriptions = addOnSubscriptions,
+                CancellationItems = cancellationItems,
                 Tenant = tenant,
                 TotalRevenue = totalRevenue
             };

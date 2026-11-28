@@ -109,6 +109,68 @@
     </tbody>
 </table>
 
+<h3>Add-on Subscriptions</h3>
+
+<p class="text-muted">
+    Add-ons must be cancelled individually. The local status changes only after Stripe confirms the cancellation.
+</p>
+
+@if (Model.AddOnSubscriptions.Count == 0)
+{
+    <p class="text-muted">This organization has no Add-on subscriptions.</p>
+}
+else
+{
+    <table class="table table-bordered">
+        <thead>
+            <tr>
+                <th>Add-on</th>
+                <th>Status</th>
+                <th>Monthly Price</th>
+                <th>Stripe Cancellation</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+        @foreach (var addOn in Model.AddOnSubscriptions)
+        {
+            var cancellation = Model.CancellationItems.FirstOrDefault(i =>
+                i.OrganizationAddOnSubscriptionId == addOn.OrganizationAddOnSubscriptionId);
+            <tr>
+                <td>@addOn.AddOn?.Name</td>
+                <td>@addOn.Status</td>
+                <td>@addOn.MonthlyPrice.ToString("C")</td>
+                <td>@(cancellation?.Status ?? "Not requested")</td>
+                <td>
+                    @if (addOn.Status != "Cancelled" && cancellation?.Status != "CancellationRequested")
+                    {
+                        <form asp-controller="Organizations"
+                              asp-action="CancelAddOn"
+                              asp-route-organizationId="@Model.Organization.OrganizationId"
+                              asp-route-subscriptionId="@addOn.OrganizationAddOnSubscriptionId"
+                              method="post">
+                            @Html.AntiForgeryToken()
+                            <button type="submit" class="btn btn-sm btn-warning"
+                                    onclick="return confirm('Request immediate Stripe cancellation for this Add-on?');">
+                                Cancel Add-on
+                            </button>
+                        </form>
+                    }
+                    else if (cancellation?.Status == "CancellationRequested")
+                    {
+                        <span class="text-muted">Waiting for Stripe</span>
+                    }
+                    else
+                    {
+                        <span class="text-muted">Cancelled</span>
+                    }
+                </td>
+            </tr>
+        }
+        </tbody>
+    </table>
+}
+
 @* Latest Invoices *@
 <h3>Latest Invoices</h3>
 
