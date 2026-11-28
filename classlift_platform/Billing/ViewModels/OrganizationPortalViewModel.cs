@@ -17,9 +17,12 @@ public sealed class OrganizationPortalViewModel
 
 public sealed class OrganizationAddOnViewModel
 {
+    public int? SubscriptionId { get; init; }
     public required string AddOnKey { get; init; }
     public required string Name { get; init; }
     public required string Status { get; init; }
     public required string ManagementUrl { get; init; }
     public bool IsEligible { get; init; }
+    public bool CancelAtPeriodEnd { get; init; }
+    public DateTime? CurrentPeriodEnd { get; init; }
 }

@@ -53,6 +53,100 @@ public class OrganizationService
     }
 
     /// <summary>
+    /// 为机构管理员单独安排一个 Add-on 在当前计费周期结束时取消。
+    ///
+    /// 该方法只设置 Stripe 的 cancel_at_period_end，不会立即停止 Add-on，
+    /// 也不会影响 Plan 或机构的其他 Add-on。Stripe 到期后发送
+    /// customer.subscription.deleted Webhook，系统才把本地状态改为 Cancelled。
+    /// </summary>
+    public async Task RequestOrganizationAddOnCancellationAsync(
+        int organizationId,
+        int organizationAddOnSubscriptionId,
+        CancellationToken cancellationToken = default)
+    {
+        var subscription = await _context.OrganizationAddOnSubscriptions
+            .SingleOrDefaultAsync(s =>
+                s.OrganizationAddOnSubscriptionId == organizationAddOnSubscriptionId &&
+                s.OrganizationId == organizationId,
+                cancellationToken);
+
+        if (subscription == null)
+            throw new InvalidOperationException("Add-on subscription not found.");
+
+        if (subscription.Status is AddOnStatus.Cancelled or AddOnStatus.Expired)
+            throw new InvalidOperationException("This Add-on is already inactive.");
+
+        if (string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
+            throw new InvalidOperationException("The Add-on does not have a Stripe Subscription ID.");
+
+        if (subscription.CancelAtPeriodEnd)
+            throw new InvalidOperationException("This Add-on is already scheduled for cancellation.");
+
+        // 机构管理员的取消也必须持久化，因为 Stripe 到期后的删除确认是异步
+        // Webhook。每次请求只对应当前这个 Add-on。
+        var alreadyRequested = await _context.SubscriptionCancellationRequestItems
+            .AnyAsync(i => i.Scope == "AddOn" &&
+                           i.OrganizationAddOnSubscriptionId == organizationAddOnSubscriptionId &&
+                           (i.Status == "CancellationRequested" || i.Status == "Cancelled"),
+                cancellationToken);
+        if (alreadyRequested)
+            throw new InvalidOperationException("Cancellation has already been requested for this Add-on.");
+
+        var request = new SubscriptionCancellationRequest
+        {
+            OrganizationId = organizationId,
+            CancellationType = "OrganizationRequested",
+            Status = "Pending",
+            Reason = "Organization administrator requested cancellation at period end.",
+            CreatedAt = DateTime.UtcNow
+        };
+        var item = new SubscriptionCancellationRequestItem
+        {
+            Request = request,
+            Scope = "AddOn",
+            OrganizationAddOnSubscriptionId = organizationAddOnSubscriptionId,
+            StripeSubscriptionId = subscription.StripeSubscriptionId,
+            Status = "Pending"
+        };
+        request.Items.Add(item);
+        _context.SubscriptionCancellationRequests.Add(request);
+
+        // immediately=false 表示只设置 Stripe cancel_at_period_end=true，
+        // 保留当前计费周期的使用权；这不是立即取消。
+        try
+        {
+            await _stripe.CancelStripeSubscriptionAsync(
+                subscription.StripeSubscriptionId,
+                immediately: false,
+                cancellationToken);
+
+            item.Status = "CancellationRequested";
+            item.CancellationRequestedAt = DateTime.UtcNow;
+            request.Status = "WaitingForAddOnWebhook";
+            request.LastError = null;
+        }
+        catch (Exception ex)
+        {
+            // Stripe 请求失败时保存错误，避免管理员无法判断失败原因。
+            item.Status = "Failed";
+            item.LastError = ex.Message;
+            request.Status = "Failed";
+            request.LastError = ex.Message;
+            request.RetryCount++;
+            await _context.SaveChangesAsync(cancellationToken);
+            throw;
+        }
+
+        // Stripe customer.subscription.updated Webhook 会再次同步这些字段。
+        // 这里仅保存“已安排周期末取消”的显示状态，绝不能提前标记为 Cancelled。
+        subscription.CancelAtPeriodEnd = true;
+        subscription.AutoRenew = false;
+        subscription.EndDate = subscription.CurrentPeriodEnd;
+        subscription.UpdatedAt = DateTime.UtcNow;
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// Completes the local organization cleanup after Stripe confirms that the
     /// Plan subscription was deleted. Add-ons are intentionally not touched here;
     /// Add-on cancellation is an independent manual operation in phase one.
@@ -145,14 +239,14 @@ public class OrganizationService
     }
 
     /// <summary>
-    /// 启动第一阶段的人工 Add-on 取消流程。
+    /// 启动 Add-on 的立即取消流程。
     ///
     /// 这里只调用 Stripe 的取消 API，并将请求状态保存到本地持久化表；
     /// 不能在这里直接把本地 Add-on 改成 Cancelled，因为 Stripe 可能调用失败，
     /// 而且真正的取消结果必须以 customer.subscription.deleted Webhook 为准。
     /// 收到 Webhook 后，再由 Webhook 处理逻辑更新本地 Add-on 状态。
     /// </summary>
-    public async Task RequestManualAddOnCancellationAsync(
+    public async Task RequestImmediateAddOnCancellationAsync(
         int organizationId,
         int organizationAddOnSubscriptionId,
         string? requestedByUserId = null,

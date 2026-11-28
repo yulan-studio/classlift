@@ -52,9 +52,9 @@ namespace Billing.Controllers
         {
             try
             {
-                // 这是 ClassLift 管理员的人工操作入口。API 只发起 Stripe 取消请求，
+                // 这是后台立即取消入口。API 只发起 Stripe 取消请求，
                 // 本地 Add-on 状态要等 Stripe Webhook 确认后才会变成 Cancelled。
-                await _organizationService.RequestManualAddOnCancellationAsync(
+                await _organizationService.RequestImmediateAddOnCancellationAsync(
                     organizationId,
                     subscriptionId,
                     User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,

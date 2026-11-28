@@ -43,6 +43,38 @@ public sealed class OrganizationPortalController : Controller
         return RedirectToAction(nameof(Index));
     }
 
+    /// <summary>
+    /// 机构管理员取消一个 Add-on，并安排在当前 Stripe 计费周期结束时生效。
+    /// </summary>
+    [HttpPost("addons/{subscriptionId:int}/cancel")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelAddOn(
+        int subscriptionId,
+        CancellationToken cancellationToken)
+    {
+        var organizationId = await GetOrganizationIdAsync(cancellationToken);
+        if (organizationId == null) return Forbid();
+
+        try
+        {
+            // 只安排当前 Add-on 在周期结束时取消，不影响 Plan 或其他 Add-on；
+            // 最终本地取消状态由 Stripe Webhook 确认。
+            await _organizationService.RequestOrganizationAddOnCancellationAsync(
+                organizationId.Value, subscriptionId, cancellationToken);
+            TempData["Success"] = "This Add-on will be cancelled at the end of the current billing period.";
+        }
+        catch (InvalidOperationException ex)
+        {
+            TempData["Error"] = ex.Message;
+        }
+        catch (StripeException)
+        {
+            TempData["Error"] = "Stripe could not schedule this Add-on cancellation. Please try again.";
+        }
+
+        return RedirectToAction(nameof(Index));
+    }
+
     [HttpGet("plan")]
     public async Task<IActionResult> Plan(CancellationToken cancellationToken)
     {
@@ -190,6 +222,11 @@ public sealed class OrganizationPortalController : Controller
             })
             .ToListAsync(cancellationToken);
 
+        var activeAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions
+            .Where(s => s.OrganizationId == organizationId &&
+                        (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
+            .ToDictionaryAsync(s => s.AddOnId, cancellationToken);
+
         return View(new OrganizationPortalViewModel
         {
             Organization = organization,
@@ -199,10 +236,17 @@ public sealed class OrganizationPortalController : Controller
             CurrentSubscription = subscription,
             AddOns = addOns.Select(item => new OrganizationAddOnViewModel
             {
+                SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var addOnSubscription)
+                    ? addOnSubscription.OrganizationAddOnSubscriptionId
+                    : null,
                 AddOnKey = item.AddOn.AddOnKey,
                 Name = item.AddOn.Name,
-                Status = item.IsActive ? "Enabled" : "Disabled",
+                Status = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out addOnSubscription)
+                    ? addOnSubscription.Status
+                    : "Not purchased",
                 IsEligible = item.IsEligible,
+                CancelAtPeriodEnd = addOnSubscription?.CancelAtPeriodEnd == true,
+                CurrentPeriodEnd = addOnSubscription?.CurrentPeriodEnd,
                 ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
                     ? "/organization/addons/activity-management"
                     : "/organization"
