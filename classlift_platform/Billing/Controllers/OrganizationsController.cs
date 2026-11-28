@@ -162,12 +162,38 @@ namespace Billing.Controllers
         [HttpGet("")]
         public async Task<IActionResult> Index()
         {
+            var now = DateTime.UtcNow;
             var organizations = await _context.Organizations
                 .Include(o => o.CurrentPlan)
                 .Include(o => o.OrganizationSubscriptions
                                 .OrderByDescending(s => s.CreatedAt)
                                 .Take(1))
                 .OrderBy(o => o.OrganizationName)
+                .ToListAsync();
+
+            // 只列出 Grace Period 已结束且仍有未付款金额的机构；
+            // DunningService 不会自动取消，这里提供给 ClassLift 管理员人工处理。
+            var gracePeriodExpiredOrganizations = await _context.Invoices
+                .Where(i => i.InvoiceStatus == InvoiceStatus.Overdue &&
+                            i.TotalAmount > 0 &&
+                            i.GracePeriodEndDate != null &&
+                            i.GracePeriodEndDate <= now &&
+                            i.Organization.IsActive == true)
+                .GroupBy(i => new
+                {
+                    i.OrganizationId,
+                    i.Organization.OrganizationName,
+                    PlanName = i.OrganizationSubscription!.Plan.PlanName
+                })
+                .Select(g => new GracePeriodExpiredOrganizationViewModel
+                {
+                    OrganizationId = g.Key.OrganizationId,
+                    OrganizationName = g.Key.OrganizationName,
+                    PlanName = g.Key.PlanName,
+                    GracePeriodEndDate = g.Max(i => i.GracePeriodEndDate)!.Value,
+                    OutstandingAmount = g.Sum(i => i.TotalAmount)
+                })
+                .OrderBy(i => i.GracePeriodEndDate)
                 .ToListAsync();
 
             var cancelledRegistrations = await _context.Organizations
@@ -182,7 +208,8 @@ namespace Billing.Controllers
             return View(new OrganizationsIndexViewModel
             {
                 Organizations = organizations,
-                CancelledRegistrations = cancelledRegistrations
+                CancelledRegistrations = cancelledRegistrations,
+                GracePeriodExpiredOrganizations = gracePeriodExpiredOrganizations
             });
         }
 

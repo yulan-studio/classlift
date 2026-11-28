@@ -1,24 +1,20 @@
 ﻿using Billing.Data;
 using Microsoft.EntityFrameworkCore;
 using Billing.Constants;
-using Billing.Services.Integrations;
 
 namespace Billing.Services.Billing
 {
     public class DunningService
     {
         private readonly BillingDbContext _context;
-        private readonly StripeService _stripe;
 
-        public DunningService(BillingDbContext context, StripeService stripe)
+        public DunningService(BillingDbContext context)
         {
             _context = context;
-            _stripe = stripe;
         }
 
         public async Task<int> ProcessPastDueInvoicesAsync()
         {
-            var cancelled = 0;
             var now = DateTime.UtcNow;
 
             var expiredGracePeriods = await _context.Invoices
@@ -30,36 +26,12 @@ namespace Billing.Services.Billing
                 .Include(i => i.OrganizationSubscription)
                 .ToListAsync();
 
-            foreach (var invoice in expiredGracePeriods)
-            {
-                var subscription = invoice.OrganizationSubscription;
-                if (subscription.Status == SubscriptionStatus.Cancelled)
-                    continue;
-
-                // Grace Period 已结束。先立即取消 Stripe Subscription，防止
-                // 本地状态必须等待 customer.subscription.deleted Webhook，
-                // 不能在 Stripe API 请求成功后直接假设远程状态已经完成。
-                if (!string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
-                {
-                    await _stripe.CancelStripeSubscriptionAsync(
-                        subscription.StripeSubscriptionId,
-                        immediately: true);
-                    cancelled++;
-                    continue;
-                }
-
-                // 没有 Stripe Subscription ID 只可能是旧数据或迁移前记录。
-                // 这类记录无法等待 Stripe Webhook，因此保留本地兜底取消。
-                subscription.Status = SubscriptionStatus.Cancelled;
-                subscription.AutoRenew = 0;
-                subscription.CancelAtPeriodEnd = false;
-                subscription.EndDate ??= now;
-                subscription.UpdatedAt = now;
-                cancelled++;
-            }
-
-            await _context.SaveChangesAsync();
-            return cancelled;
+            // 第一阶段不自动取消 Stripe Subscription，也不直接修改本地订阅。
+            // Grace Period 到期后只保留 Invoice 的 Overdue 状态，等待 ClassLift
+            // 管理员在 Organization Details 页面手动发起取消。
+            return expiredGracePeriods.Count(i =>
+                i.OrganizationSubscription != null &&
+                i.OrganizationSubscription.Status != SubscriptionStatus.Cancelled);
         }
 
         // Compatibility wrapper for existing job callers.

@@ -8,6 +8,47 @@
     <h2>Organizations</h2>
     <a class="btn btn-success mb-3" href="/Organizations/Create">Create Organization</a>
 
+    <h3 class="mt-3">Grace Period Expired</h3>
+    <p class="text-muted">
+        These organizations have overdue Stripe invoices whose 14-day Grace Period has ended.
+        No automatic cancellation is performed; review and cancel manually when appropriate.
+    </p>
+
+    @if (Model.GracePeriodExpiredOrganizations.Any())
+    {
+        <table class="table table-bordered table-warning">
+            <thead>
+                <tr>
+                    <th>Organization</th>
+                    <th>Plan</th>
+                    <th>Grace Period Ended</th>
+                    <th>Outstanding Amount</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in Model.GracePeriodExpiredOrganizations)
+            {
+                <tr>
+                    <td>@item.OrganizationName</td>
+                    <td>@item.PlanName</td>
+                    <td>@item.GracePeriodEndDate.ToLocalTime()</td>
+                    <td>@item.OutstandingAmount.ToString("C")</td>
+                    <td>
+                        <a class="btn btn-sm btn-warning" href="/Organizations/Details/@item.OrganizationId">
+                            Review / Cancel Plan
+                        </a>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    }
+    else
+    {
+        <p class="text-muted">No organizations have exceeded the Grace Period.</p>
+    }
+
     <table class="table table-bordered table-striped mt-3">
         <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Current Plan</th><th>Status</th><th></th></tr></thead>
         <tbody>

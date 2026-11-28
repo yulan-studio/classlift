@@ -34,6 +34,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
 9. ClassLift Admin may assist an organization by creating a Stripe Checkout payment link, but the link is sent to an active organization administrator, who enters the payment information and completes the payment. ClassLift Admin does not collect or enter the organization's card details.
 10. When an organization administrator cancels voluntarily, active Plan and Add-on Stripe Subscriptions are scheduled to cancel at the end of the current paid billing period. When ClassLift Admin forcibly disables an organization, the active Plan and Add-on Stripe Subscriptions are cancelled immediately.
 11. The first cancellation phase is manually managed by ClassLift Admin for all cancellation reasons, including an expired 14-day payment grace period. The administrator cancels each Add-on individually, waits for Stripe confirmation, and can cancel the Plan only after all active Add-ons are confirmed cancelled. Automatic bulk cancellation is deferred until a later phase.
+12. ClassLift Admin must be able to see organizations whose overdue invoice Grace Period has ended. These organizations remain available for manual review and cancellation; the platform does not automatically cancel them in the first phase.
 
 ## Course registration messaging
 
