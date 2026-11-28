@@ -107,9 +107,11 @@ public sealed class StripeWebhookController : Controller
 				}
 				else if (GetScope(deletedSubscription.Metadata) == BillingScope.Plan)
 				{
+					// 先同步 Plan 本身的取消明细，再执行 Organization/Tenant 的本地收尾。
+					// 这两个操作都只处理 Stripe 已确认的结果，不重新发起 Stripe 请求。
 					await _stripe.ProcessPlanSubscriptionDeletedAsync(deletedSubscription, cancellationToken);
-					// Stripe 已确认周期结束，执行与 ClassLift 管理员立即停用
-					// 相同的本地 Organization、tenant、subscription 和事件清理。
+					// Stripe 已确认 Plan 取消，更新本地 Organization、Tenant 和 Plan。
+					// 第一阶段不在这里自动取消其他 Add-on；Add-on 必须由管理员单独操作。
 					await _organizationService.FinalizeStripeOrganizationCancellationAsync(
 						deletedSubscription.Id, cancellationToken);
 				}

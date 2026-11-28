@@ -53,9 +53,9 @@ public class OrganizationService
     }
 
     /// <summary>
-    /// Completes an organization cancellation after Stripe sends
-    /// customer.subscription.deleted. This delayed-cancellation path performs
-    /// the same local cleanup as the immediate ClassLift-admin cancellation.
+    /// Completes the local organization cleanup after Stripe confirms that the
+    /// Plan subscription was deleted. Add-ons are intentionally not touched here;
+    /// Add-on cancellation is an independent manual operation in phase one.
     /// </summary>
     public async Task FinalizeStripeOrganizationCancellationAsync(
         string stripeSubscriptionId,
@@ -71,20 +71,28 @@ public class OrganizationService
         if (organization == null) return;
 
         var now = DateTime.UtcNow;
+
+        // Stripe 已经确认 Plan 取消后，Organization 才可以失去当前 Plan，
+        // 并停止使用需要付费订阅的功能。
         organization.IsActive = false;
         organization.CurrentPlanId = null;
         organization.UpdatedAt = now;
+
+        // Organization 可能对应多个 Tenant Registry；所有 Tenant 都要与
+        // Organization 的最终状态保持一致。
         foreach (var tenant in organization.Tenantregistries)
         {
             tenant.IsActive = false;
             tenant.UpdatedAt = now;
         }
 
+        // 同一机构可能存在历史 Plan 记录；这里只收尾尚未取消的本地 Plan。
         var localSubscriptions = await _context.OrganizationSubscriptions
             .Where(s => s.OrganizationId == organization.OrganizationId && s.Status != SubscriptionStatus.Cancelled)
             .ToListAsync(cancellationToken);
         foreach (var subscription in localSubscriptions)
         {
+            // 这里处理的是 Stripe 已确认删除后的本地同步，不是再次调用 Stripe。
             subscription.Status = SubscriptionStatus.Cancelled;
             subscription.EndDate ??= now;
             subscription.CancelledAt ??= now;
@@ -94,20 +102,8 @@ public class OrganizationService
 
         }
 
-        // Plan 已经由 Stripe 确认删除后，先向 Stripe 发起 Add-on 取消请求。
-        // 这里不能提前修改本地 Add-on 状态；本地 Add-on 必须等待各自的
-        // customer.subscription.deleted Webhook，再由 StripeService 更新为 Cancelled。
-        var addOnSubscriptions = await _context.OrganizationAddOnSubscriptions
-            .Where(s => s.OrganizationId == organization.OrganizationId && s.Status != AddOnStatus.Cancelled)
-            .ToListAsync(cancellationToken);
-        foreach (var subscription in addOnSubscriptions)
-        {
-            await _stripe.CancelStripeSubscriptionAsync(
-                subscription.StripeSubscriptionId!,
-                immediately: true,
-                cancellationToken);
-        }
-
+        // Add-on 故意不在这里处理。第一阶段要求 Add-on 由管理员逐个取消，
+        // 并由各自的 Add-on Webhook 独立更新本地状态。
         await _context.SaveChangesAsync(cancellationToken);
         _cache.Remove($"feature-context-{organization.OrganizationId}");
     }
