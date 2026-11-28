@@ -983,6 +983,121 @@ namespace Billing.Migrations
                     b.ToTable("promotions", (string)null);
                 });
 
+            modelBuilder.Entity("Billing.Models.SubscriptionCancellationRequest", b =>
+                {
+                    b.Property<int>("SubscriptionCancellationRequestId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("SubscriptionCancellationRequestID");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("SubscriptionCancellationRequestId"));
+
+                    b.Property<DateTime?>("AddOnsCompletedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("CancellationType")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("datetime")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int")
+                        .HasColumnName("OrganizationID");
+
+                    b.Property<DateTime?>("PlanCancellationRequestedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("Reason")
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)");
+
+                    b.Property<string>("RequestedByUserId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("RetryCount")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.HasKey("SubscriptionCancellationRequestId");
+
+                    b.HasIndex("OrganizationId", "Status");
+
+                    b.ToTable("subscription_cancellation_requests", (string)null);
+                });
+
+            modelBuilder.Entity("Billing.Models.SubscriptionCancellationRequestItem", b =>
+                {
+                    b.Property<int>("SubscriptionCancellationRequestItemId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("SubscriptionCancellationRequestItemID");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("SubscriptionCancellationRequestItemId"));
+
+                    b.Property<DateTime?>("CancellationRequestedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<string>("LastError")
+                        .HasMaxLength(2000)
+                        .HasColumnType("varchar(2000)");
+
+                    b.Property<int?>("OrganizationAddOnSubscriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("OrganizationSubscriptionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("varchar(50)");
+
+                    b.Property<string>("StripeSubscriptionId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<int>("SubscriptionCancellationRequestId")
+                        .HasColumnType("int")
+                        .HasColumnName("SubscriptionCancellationRequestID");
+
+                    b.HasKey("SubscriptionCancellationRequestItemId");
+
+                    b.HasIndex("OrganizationAddOnSubscriptionId");
+
+                    b.HasIndex("OrganizationSubscriptionId");
+
+                    b.HasIndex("StripeSubscriptionId");
+
+                    b.HasIndex("SubscriptionCancellationRequestId");
+
+                    b.ToTable("subscription_cancellation_request_items", (string)null);
+                });
+
             modelBuilder.Entity("Billing.Models.SubscriptionEvent", b =>
                 {
                     b.Property<int>("SubscriptionEventId")
@@ -1610,6 +1725,42 @@ namespace Billing.Migrations
                     b.Navigation("Plan");
                 });
 
+            modelBuilder.Entity("Billing.Models.SubscriptionCancellationRequest", b =>
+                {
+                    b.HasOne("Billing.Models.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("Billing.Models.SubscriptionCancellationRequestItem", b =>
+                {
+                    b.HasOne("Billing.Models.OrganizationAddOnSubscription", "OrganizationAddOnSubscription")
+                        .WithMany()
+                        .HasForeignKey("OrganizationAddOnSubscriptionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Billing.Models.OrganizationSubscription", "OrganizationSubscription")
+                        .WithMany()
+                        .HasForeignKey("OrganizationSubscriptionId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("Billing.Models.SubscriptionCancellationRequest", "Request")
+                        .WithMany("Items")
+                        .HasForeignKey("SubscriptionCancellationRequestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("OrganizationAddOnSubscription");
+
+                    b.Navigation("OrganizationSubscription");
+
+                    b.Navigation("Request");
+                });
+
             modelBuilder.Entity("Billing.Models.SubscriptionEvent", b =>
                 {
                     b.HasOne("Billing.Models.Subscriptionplan", "NewPlan")
@@ -1751,6 +1902,11 @@ namespace Billing.Migrations
             modelBuilder.Entity("Billing.Models.Promotion", b =>
                 {
                     b.Navigation("Invoices");
+                });
+
+            modelBuilder.Entity("Billing.Models.SubscriptionCancellationRequest", b =>
+                {
+                    b.Navigation("Items");
                 });
 
             modelBuilder.Entity("Billing.Models.Subscriptionplan", b =>

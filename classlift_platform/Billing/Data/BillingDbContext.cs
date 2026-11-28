@@ -36,6 +36,8 @@ public partial class BillingDbContext : IdentityDbContext
 
     public virtual DbSet<OrganizationSubscription> OrganizationSubscriptions { get; set; }
     public virtual DbSet<PendingPlanChange> PendingPlanChanges { get; set; }
+    public virtual DbSet<SubscriptionCancellationRequest> SubscriptionCancellationRequests { get; set; }
+    public virtual DbSet<SubscriptionCancellationRequestItem> SubscriptionCancellationRequestItems { get; set; }
 
     public virtual DbSet<Payment> Payments { get; set; }
 
@@ -430,6 +432,47 @@ public partial class BillingDbContext : IdentityDbContext
                 .HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.RequestedPlan).WithMany()
                 .HasForeignKey(e => e.RequestedPlanId).OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<SubscriptionCancellationRequest>(entity =>
+        {
+            entity.HasKey(e => e.SubscriptionCancellationRequestId);
+            entity.ToTable("subscription_cancellation_requests");
+            entity.Property(e => e.SubscriptionCancellationRequestId).HasColumnName("SubscriptionCancellationRequestID");
+            entity.Property(e => e.OrganizationId).HasColumnName("OrganizationID");
+            entity.Property(e => e.CancellationType).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.RequestedByUserId).HasMaxLength(255);
+            entity.Property(e => e.Reason).HasMaxLength(1000);
+            entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime");
+            entity.Property(e => e.AddOnsCompletedAt).HasColumnType("datetime");
+            entity.Property(e => e.PlanCancellationRequestedAt).HasColumnType("datetime");
+            entity.Property(e => e.CompletedAt).HasColumnType("datetime");
+            entity.Property(e => e.LastError).HasMaxLength(2000);
+            entity.HasIndex(e => new { e.OrganizationId, e.Status });
+            entity.HasOne(e => e.Organization).WithMany()
+                .HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<SubscriptionCancellationRequestItem>(entity =>
+        {
+            entity.HasKey(e => e.SubscriptionCancellationRequestItemId);
+            entity.ToTable("subscription_cancellation_request_items");
+            entity.Property(e => e.SubscriptionCancellationRequestItemId).HasColumnName("SubscriptionCancellationRequestItemID");
+            entity.Property(e => e.SubscriptionCancellationRequestId).HasColumnName("SubscriptionCancellationRequestID");
+            entity.Property(e => e.Scope).HasMaxLength(20).IsRequired();
+            entity.Property(e => e.Status).HasMaxLength(50).IsRequired();
+            entity.Property(e => e.StripeSubscriptionId).HasMaxLength(255);
+            entity.Property(e => e.CancellationRequestedAt).HasColumnType("datetime");
+            entity.Property(e => e.CancelledAt).HasColumnType("datetime");
+            entity.Property(e => e.LastError).HasMaxLength(2000);
+            entity.HasIndex(e => e.StripeSubscriptionId);
+            entity.HasOne(e => e.Request).WithMany(e => e.Items)
+                .HasForeignKey(e => e.SubscriptionCancellationRequestId).OnDelete(DeleteBehavior.Cascade);
+            entity.HasOne(e => e.OrganizationSubscription).WithMany()
+                .HasForeignKey(e => e.OrganizationSubscriptionId).OnDelete(DeleteBehavior.SetNull);
+            entity.HasOne(e => e.OrganizationAddOnSubscription).WithMany()
+                .HasForeignKey(e => e.OrganizationAddOnSubscriptionId).OnDelete(DeleteBehavior.SetNull);
         });
 
         modelBuilder.Entity<Payment>(entity =>
