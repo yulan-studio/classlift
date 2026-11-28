@@ -32,7 +32,7 @@ namespace Billing.Controllers
             try
             {
                 await _organizationService.CancelOrganizationAsync(id);
-                TempData["Success"] = "Organization cancelled successfully.";
+                TempData["Success"] = "Immediate Stripe cancellation requested. The organization will be deactivated after Stripe confirms the cancellation.";
                 return RedirectToAction(nameof(Details), new { id });
             }
             catch (InvalidOperationException ex)

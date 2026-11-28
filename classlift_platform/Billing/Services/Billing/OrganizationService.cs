@@ -94,17 +94,18 @@ public class OrganizationService
 
         }
 
+        // Plan 已经由 Stripe 确认删除后，先向 Stripe 发起 Add-on 取消请求。
+        // 这里不能提前修改本地 Add-on 状态；本地 Add-on 必须等待各自的
+        // customer.subscription.deleted Webhook，再由 StripeService 更新为 Cancelled。
         var addOnSubscriptions = await _context.OrganizationAddOnSubscriptions
             .Where(s => s.OrganizationId == organization.OrganizationId && s.Status != AddOnStatus.Cancelled)
             .ToListAsync(cancellationToken);
         foreach (var subscription in addOnSubscriptions)
         {
-            subscription.Status = AddOnStatus.Cancelled;
-            subscription.EndDate ??= now;
-            subscription.CancelledAt ??= now;
-            subscription.AutoRenew = false;
-            subscription.CancelAtPeriodEnd = false;
-            subscription.UpdatedAt = now;
+            await _stripe.CancelStripeSubscriptionAsync(
+                subscription.StripeSubscriptionId!,
+                immediately: true,
+                cancellationToken);
         }
 
         await _context.SaveChangesAsync(cancellationToken);
@@ -124,47 +125,25 @@ public class OrganizationService
         if (organization == null)
             throw new InvalidOperationException("Organization not found.");
 
-        var now = DateTime.UtcNow;
         var cancellableSubscriptions = organization.OrganizationSubscriptions
             .Where(s => s.Status is SubscriptionStatus.Active
                 or SubscriptionStatus.Trial
                 or SubscriptionStatus.Suspended)
             .ToList();
 
-        // ClassLift 管理员强制停用时立即取消 Stripe 上的 Plan 和 Add-on
-        // subscriptions，避免本地已停用但 Stripe 仍继续扣款。
-        foreach (var subscription in cancellableSubscriptions)
-            await _stripe.CancelStripeSubscriptionAsync(subscription.StripeSubscriptionId!, true);
-
-        var cancellableAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions
-            .Where(s => s.OrganizationId == organizationId &&
-                        (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial))
-            .ToListAsync();
-        foreach (var subscription in cancellableAddOnSubscriptions)
-            await _stripe.CancelStripeSubscriptionAsync(subscription.StripeSubscriptionId!, true);
-
-        organization.IsActive = false;
-        organization.CurrentPlanId = null;
-        organization.UpdatedAt = now;
-
-        foreach (var tenant in organization.Tenantregistries)
-        {
-            tenant.IsActive = false;
-            tenant.UpdatedAt = now;
-        }
-
+        // ClassLift 管理员强制停用也必须遵循 Stripe 唯一来源原则：这里只发起
+        // Stripe 立即取消请求，不修改本地 Organization、tenant 或 subscription。
+        // Plan 的 customer.subscription.deleted Webhook 会统一完成本地停用，
+        // 然后再发起 Add-on 的 Stripe 取消请求。
         foreach (var subscription in cancellableSubscriptions)
         {
-            subscription.Status = SubscriptionStatus.Cancelled;
-            subscription.EndDate = now;
-            subscription.CancelledAt = now;
-            subscription.AutoRenew = 0;
-            subscription.UpdatedAt = now;
+            if (string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
+                throw new InvalidOperationException("The active Plan does not have a Stripe Subscription ID.");
 
+            await _stripe.CancelStripeSubscriptionAsync(
+                subscription.StripeSubscriptionId,
+                immediately: true);
         }
-
-        await _context.SaveChangesAsync();
-        _cache.Remove($"feature-context-{organizationId}");
 
         return organization;
     }
