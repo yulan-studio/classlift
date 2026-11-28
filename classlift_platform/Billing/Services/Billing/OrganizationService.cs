@@ -238,6 +238,87 @@ public class OrganizationService
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    /// <summary>
+    /// 启动当前机构 Plan 的人工取消流程。
+    /// 这里只向 Stripe 发起立即取消请求，不直接修改本地 Plan、Organization
+    /// 或 Tenant；本地最终状态必须等待 customer.subscription.deleted Webhook。
+    /// 当前实现只记录并处理这个 Plan，不检查其他 Add-on 的状态。
+    /// </summary>
+    public async Task RequestManualPlanCancellationAsync(
+        int organizationId,
+        string? requestedByUserId = null,
+        string? reason = null,
+        CancellationToken cancellationToken = default)
+    {
+        var subscription = await _context.OrganizationSubscriptions
+            .Where(s => s.OrganizationId == organizationId &&
+                        (s.Status == SubscriptionStatus.Active ||
+                         s.Status == SubscriptionStatus.Trial ||
+                         s.Status == SubscriptionStatus.PastDue ||
+                         s.Status == SubscriptionStatus.Suspended))
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (subscription == null)
+            throw new InvalidOperationException("The organization does not have a cancellable Plan subscription.");
+
+        if (string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
+            throw new InvalidOperationException("The Plan does not have a Stripe Subscription ID.");
+
+        var alreadyRequested = await _context.SubscriptionCancellationRequestItems
+            .AnyAsync(i => i.Scope == "Plan" &&
+                           i.OrganizationSubscriptionId == subscription.OrganizationSubscriptionId &&
+                           (i.Status == "CancellationRequested" || i.Status == "Cancelled"),
+                cancellationToken);
+        if (alreadyRequested)
+            throw new InvalidOperationException("Cancellation has already been requested for this Plan.");
+
+        var request = new SubscriptionCancellationRequest
+        {
+            OrganizationId = organizationId,
+            CancellationType = "ClassLiftForced",
+            Status = "WaitingForPlanWebhook",
+            RequestedByUserId = requestedByUserId,
+            Reason = reason,
+            CreatedAt = DateTime.UtcNow
+        };
+        request.Items.Add(new SubscriptionCancellationRequestItem
+        {
+            Request = request,
+            Scope = "Plan",
+            OrganizationSubscriptionId = subscription.OrganizationSubscriptionId,
+            StripeSubscriptionId = subscription.StripeSubscriptionId,
+            Status = "Pending"
+        });
+        _context.SubscriptionCancellationRequests.Add(request);
+
+        try
+        {
+            // Stripe API 接受请求不等于订阅已经取消，最终结果必须由 Webhook 确认。
+            await _stripe.CancelStripeSubscriptionAsync(
+                subscription.StripeSubscriptionId,
+                immediately: true,
+                cancellationToken);
+
+            request.Items.Single().Status = "CancellationRequested";
+            request.Items.Single().CancellationRequestedAt = DateTime.UtcNow;
+            request.PlanCancellationRequestedAt = DateTime.UtcNow;
+            request.LastError = null;
+        }
+        catch (Exception ex)
+        {
+            request.Status = "Failed";
+            request.LastError = ex.Message;
+            request.RetryCount++;
+            request.Items.Single().Status = "Failed";
+            request.Items.Single().LastError = ex.Message;
+            await _context.SaveChangesAsync(cancellationToken);
+            throw;
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task DeleteOrganizationAsync(int organizationId)
     {
         var organization = await _context.Organizations

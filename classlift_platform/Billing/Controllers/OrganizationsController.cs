@@ -70,6 +70,31 @@ namespace Billing.Controllers
             return RedirectToAction(nameof(Details), new { id = organizationId });
         }
 
+        [HttpPost("CancelPlan/{organizationId:int}")]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> CancelPlan(
+            int organizationId,
+            string? reason,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                // 这里只发起 Stripe Plan 取消请求；本地状态等待 Stripe Webhook 确认。
+                await _organizationService.RequestManualPlanCancellationAsync(
+                    organizationId,
+                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
+                    reason,
+                    cancellationToken);
+                TempData["Success"] = "Stripe Plan cancellation requested. The local organization status will change after Stripe confirms the cancellation.";
+            }
+            catch (InvalidOperationException ex)
+            {
+                TempData["Error"] = ex.Message;
+            }
+
+            return RedirectToAction(nameof(Details), new { id = organizationId });
+        }
+
         [HttpPost("Delete/{id:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> Delete(int id)

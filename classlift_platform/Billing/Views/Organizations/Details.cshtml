@@ -24,6 +24,21 @@
 
     @if (Model.Organization.IsActive == true)
     {
+        <form asp-controller="Organizations"
+              asp-action="CancelPlan"
+              asp-route-organizationId="@Model.Organization.OrganizationId"
+              method="post"
+              class="d-inline ms-2">
+            @Html.AntiForgeryToken()
+            <button type="submit" class="btn btn-warning"
+                    onclick="return confirm('Request immediate Stripe cancellation for the current Plan? The local organization will be updated after Stripe confirms the cancellation.');">
+                Cancel Plan
+            </button>
+        </form>
+    }
+
+    @if (Model.Organization.IsActive == true)
+    {
         <form asp-controller="Organizations" asp-action="Cancel"
               asp-route-id="@Model.Organization.OrganizationId" method="post" class="d-inline">
             <button type="submit" class="btn btn-warning"
