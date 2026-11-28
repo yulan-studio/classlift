@@ -17,6 +17,11 @@
         Back
     </a>
 
+    <a class="btn btn-primary ms-2"
+       href="/Subscriptions/ChangePlan/@Model.Organization.OrganizationId">
+        Send Plan Payment Link
+    </a>
+
     @if (Model.Organization.IsActive == true)
     {
         <form asp-controller="Organizations" asp-action="Cancel"
