@@ -604,17 +604,44 @@ public sealed class StripeService
         await _db.SaveChangesAsync(cancellationToken);
     }
 
-    /// <summary>Stripe 删除 Plan Subscription 后结束本地 Plan 订阅。</summary>
+    /// <summary>
+    /// 处理 Stripe 删除 Plan Subscription 的确认 Webhook。
+    /// 除了更新本地 Plan 状态，还会完成对应的人工取消请求；
+    /// 该方法可以安全地重复执行，因为状态更新是幂等的。
+    /// </summary>
     public async Task ProcessPlanSubscriptionDeletedAsync(Subscription stripeSubscription, CancellationToken cancellationToken = default)
     {
+        var now = DateTime.UtcNow;
         var local = await _db.OrganizationSubscriptions.SingleOrDefaultAsync(
             s => s.StripeSubscriptionId == stripeSubscription.Id, cancellationToken);
-        if (local == null) return;
-        local.Status = SubscriptionStatus.Cancelled;
-        local.CancelAtPeriodEnd = false;
-        local.AutoRenew = 0;
-        local.EndDate ??= DateTime.UtcNow;
-        local.UpdatedAt = DateTime.UtcNow;
+
+        if (local != null)
+        {
+            // Stripe 已经确认取消后，才修改本地 Plan；不能在管理员点击按钮时提前修改。
+            local.Status = SubscriptionStatus.Cancelled;
+            local.CancelAtPeriodEnd = false;
+            local.AutoRenew = 0;
+            local.EndDate ??= now;
+            local.UpdatedAt = now;
+        }
+
+        // 一个 Plan 取消请求只对应当前 Stripe Plan Subscription。
+        // 如果 Webhook 先到或重复到达，仍然可以正确完成已有请求。
+        var cancellationItems = await _db.SubscriptionCancellationRequestItems
+            .Include(i => i.Request)
+            .Where(i => i.Scope == "Plan" && i.StripeSubscriptionId == stripeSubscription.Id)
+            .ToListAsync(cancellationToken);
+
+        foreach (var item in cancellationItems)
+        {
+            item.Status = "Cancelled";
+            item.CancelledAt ??= now;
+            item.LastError = null;
+            item.Request.Status = "Completed";
+            item.Request.CompletedAt ??= now;
+            item.Request.LastError = null;
+        }
+
         await _db.SaveChangesAsync(cancellationToken);
     }
 
