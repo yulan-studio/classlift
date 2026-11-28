@@ -13,26 +13,39 @@ namespace Billing.Services.Billing
             _context = context;
         }
 
-        public async Task<int> MarkOverdueInvoicesAsync()
+        public async Task<int> ProcessPastDueInvoicesAsync()
         {
-            var overDued = 0;
-            var today = DateOnly.FromDateTime(DateTime.Today);
+            var cancelled = 0;
+            var now = DateTime.UtcNow;
 
-            var overdueInvoices = await _context.Invoices
+            var expiredGracePeriods = await _context.Invoices
                 .Where(i =>
-                    i.InvoiceStatus == InvoiceStatus.Pending &&
+                    i.InvoiceStatus == InvoiceStatus.Overdue &&
                     i.TotalAmount > 0 &&
-                    i.DueDate < today)
+                    i.GracePeriodEndDate != null &&
+                    i.GracePeriodEndDate <= now)
+                .Include(i => i.OrganizationSubscription)
                 .ToListAsync();
 
-            foreach (var invoice in overdueInvoices)
+            foreach (var invoice in expiredGracePeriods)
             {
-                invoice.InvoiceStatus = InvoiceStatus.Overdue;
-                overDued++;
+                var subscription = invoice.OrganizationSubscription;
+                if (subscription.Status == SubscriptionStatus.Cancelled)
+                    continue;
+
+                subscription.Status = SubscriptionStatus.Cancelled;
+                subscription.AutoRenew = 0;
+                subscription.CancelAtPeriodEnd = false;
+                subscription.EndDate ??= now;
+                subscription.UpdatedAt = now;
+                cancelled++;
             }
 
             await _context.SaveChangesAsync();
-            return overDued;
+            return cancelled;
         }
+
+        // Compatibility wrapper for existing job callers.
+        public Task<int> MarkOverdueInvoicesAsync() => ProcessPastDueInvoicesAsync();
     }
 }

@@ -135,13 +135,12 @@ builder.Services.AddDbContext<BillingDbContext>(options =>
 
 builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<BillingRunService>();
-builder.Services.AddScoped<MonthlyBillingJob>();
 builder.Services.AddScoped<DailyBillingJob>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<StripeService>();
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
 builder.Services.AddScoped<DunningService>();
-builder.Services.AddScoped<DunningJob>();
+builder.Services.AddScoped<DailyDunningJob>();
 builder.Services.AddScoped<SubscriptionService>();
 builder.Services.AddScoped<OrganizationService>();
 //Register cache
@@ -230,7 +229,11 @@ using (var scope = app.Services.CreateScope())
     var recurringJobManager =
         scope.ServiceProvider.GetRequiredService<IRecurringJobManager>();
 
-    recurringJobManager.AddOrUpdate<DunningJob>(
+    // MonthlyBillingJob 已被移除。清理旧版本可能已经写入 Hangfire
+    // 存储的 recurring job，避免它继续生成重复的本地 Plan Invoice。
+    recurringJobManager.RemoveIfExists("monthly-billing");
+
+    recurringJobManager.AddOrUpdate<DailyDunningJob>(
         "daily-dunning",
         job => job.RunAsync(),
         "0 2 * * *",
@@ -239,14 +242,9 @@ using (var scope = app.Services.CreateScope())
     recurringJobManager.AddOrUpdate<DailyBillingJob>(
         "daily-billing",
         job => job.RunAsync(),
-        "30 2 * * *",
+        "0 3 * * *",
         jobOptions);
 
-    recurringJobManager.AddOrUpdate<MonthlyBillingJob>(
-        "monthly-billing",
-        job => job.RunAsync(),
-        "0 2 1 * *",
-        jobOptions);
 }
 
 //Set Culture

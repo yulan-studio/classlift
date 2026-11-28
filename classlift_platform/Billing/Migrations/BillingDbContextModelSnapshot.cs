@@ -336,13 +336,13 @@ namespace Billing.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
-                    b.Property<DateOnly>("DueDate")
-                        .HasColumnType("date");
-
                     b.Property<DateTime>("GeneratedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    b.Property<DateTime?>("GracePeriodEndDate")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<string>("InvoiceStatus")
                         .IsRequired()
@@ -360,6 +360,9 @@ namespace Billing.Migrations
 
                     b.Property<DateTime?>("PaidAt")
                         .HasColumnType("datetime");
+
+                    b.Property<DateTime?>("PastDueSince")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<int>("PlanId")
                         .HasColumnType("int")

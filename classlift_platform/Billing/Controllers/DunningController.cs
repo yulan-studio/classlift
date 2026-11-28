@@ -5,9 +5,9 @@ namespace Billing.Controllers
 {
     public class DunningController : Controller
     {
-        private readonly DunningJob _dunningJob;
+        private readonly DailyDunningJob _dunningJob;
 
-        public DunningController(DunningJob dunningJob)
+        public DunningController(DailyDunningJob dunningJob)
         {
             _dunningJob = dunningJob;
         }

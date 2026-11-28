@@ -9,7 +9,8 @@
 }
 <dl class="row">
     <dt class="col-sm-3">Billing period</dt><dd class="col-sm-9">@Model.BillingPeriodStart – @Model.BillingPeriodEnd</dd>
-    <dt class="col-sm-3">Due date</dt><dd class="col-sm-9">@Model.DueDate</dd>
+    <dt class="col-sm-3">Past due since</dt><dd class="col-sm-9">@(Model.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</dd>
+    <dt class="col-sm-3">Grace period ends</dt><dd class="col-sm-9">@(Model.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</dd>
     <dt class="col-sm-3">Total</dt><dd class="col-sm-9">@Model.TotalAmount.ToString("C")</dd>
     <dt class="col-sm-3">Status</dt><dd class="col-sm-9">@Model.InvoiceStatus</dd>
 </dl>

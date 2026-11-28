@@ -19,8 +19,6 @@ public partial class Invoice
 
     public DateOnly BillingPeriodEnd { get; set; }
 
-    public DateOnly DueDate { get; set; }
-
     public int CoachCount { get; set; }
 
     public decimal PricePerCoach { get; set; }
@@ -36,6 +34,10 @@ public partial class Invoice
     public DateTime GeneratedAt { get; set; }
 
     public DateTime? PaidAt { get; set; }
+
+    public DateTime? PastDueSince { get; set; }
+
+    public DateTime? GracePeriodEndDate { get; set; }
 
     public string? StripeInvoiceId { get; set; }
 

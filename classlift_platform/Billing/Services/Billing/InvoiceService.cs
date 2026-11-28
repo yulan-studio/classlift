@@ -90,87 +90,6 @@ namespace Billing.Services.Billing
             return processed;
         }
 
-        public async Task<int> GenerateRecurringInvoicesAsync()
-        {
-            var processed = 0;
-            var today = DateTime.UtcNow.Date;
-
-            var billingPeriodStart = new DateOnly(today.Year, today.Month, 1);
-            var billingPeriodEnd = billingPeriodStart.AddMonths(1).AddDays(-1);
-
-            var billingPeriodEndDateTime =
-                billingPeriodEnd.ToDateTime(TimeOnly.MaxValue);
-
-            var subscriptions = await _context.OrganizationSubscriptions
-                .Where(s => s.Status == SubscriptionStatus.Active)
-                .Where(s => s.IsTrial == 0)
-                .Where(s => s.StartDate <= billingPeriodStart.ToDateTime(TimeOnly.MinValue))
-                .Where(s => s.EndDate == null || s.EndDate >= billingPeriodEndDateTime)
-                .Where(s => s.LastBilledDate == null || s.LastBilledDate < billingPeriodEndDateTime)
-                .ToListAsync();
-
-            foreach (var subscription in subscriptions)
-            {
-                var alreadyExists = await _context.Invoices.AnyAsync(i =>
-                    i.OrganizationSubscriptionId == subscription.OrganizationSubscriptionId &&
-                    i.BillingPeriodStart == billingPeriodStart &&
-                    i.BillingPeriodEnd == billingPeriodEnd);
-
-                if (alreadyExists)
-                {
-                    subscription.LastBilledDate = billingPeriodEndDateTime;
-                    continue;
-                }
-
-                var coachCount = await GetCoachCountAsync(subscription.OrganizationId);
-
-                var invoiceCreated = true;
-                try
-                {
-                    await GenerateMonthlyInvoiceAsync(
-                        subscription.OrganizationSubscriptionId,
-                        billingPeriodStart,
-                        billingPeriodEnd,
-                        coachCount);
-                }
-                catch (DbUpdateException)
-                {
-                    // Another worker may have created the invoice after the
-                    // existence check. The unique database constraint makes
-                    // that race safe; treat it as already processed.
-                    var createdByAnotherWorker = await _context.Invoices.AnyAsync(i =>
-                        i.OrganizationSubscriptionId == subscription.OrganizationSubscriptionId &&
-                        i.BillingPeriodStart == billingPeriodStart &&
-                        i.BillingPeriodEnd == billingPeriodEnd);
-
-                    if (!createdByAnotherWorker)
-                        throw;
-
-                    invoiceCreated = false;
-                }
-
-                subscription.LastBilledDate = billingPeriodEndDateTime;
-                if (invoiceCreated)
-                    processed++;
-            }
-
-            await _context.SaveChangesAsync();
-            return processed;
-        }
-
-        public async Task<Invoice> GenerateMonthlyInvoiceAsync(
-            int organizationSubscriptionId,
-            DateOnly billingPeriodStart,
-            DateOnly billingPeriodEnd,
-            int coachCount)
-        {
-            return await GenerateInvoiceAsync(
-                organizationSubscriptionId,
-                billingPeriodStart,
-                billingPeriodEnd,
-                coachCount);
-        }
-
         public async Task<Invoice> GenerateProratedInvoiceAsync(
             int organizationSubscriptionId,
             DateTime activationDate,
@@ -250,8 +169,6 @@ namespace Billing.Services.Billing
 
                 BillingPeriodStart = billingPeriodStart,
                 BillingPeriodEnd = billingPeriodEnd,
-                DueDate = billingPeriodEnd.AddDays(15),
-
                 CoachCount = coachCount,
                 PricePerCoach = subscription.MonthlyPricePerCoach,
                 Subtotal = proratedSubtotal,

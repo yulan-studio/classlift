@@ -488,7 +488,6 @@ public sealed class StripeService
             PlanId = subscription.PlanId,
             BillingPeriodStart = DateOnly.FromDateTime(start),
             BillingPeriodEnd = DateOnly.FromDateTime(end),
-            DueDate = DateOnly.FromDateTime(start),
             CoachCount = coachCount,
             PricePerCoach = subscription.MonthlyPricePerCoach,
             Subtotal = amount,
@@ -526,8 +525,41 @@ public sealed class StripeService
         var local = await _db.OrganizationSubscriptions.SingleOrDefaultAsync(
             s => s.StripeSubscriptionId == subscriptionId, cancellationToken);
         if (local == null) return;
-        local.Status = SubscriptionStatus.Expired;
-        local.UpdatedAt = DateTime.UtcNow;
+        var now = DateTime.UtcNow;
+        local.Status = SubscriptionStatus.PastDue;
+        local.UpdatedAt = now;
+        var localInvoice = await _db.Invoices.SingleOrDefaultAsync(
+            i => i.StripeInvoiceId == invoice.Id, cancellationToken);
+        if (localInvoice == null)
+        {
+            var start = invoice.PeriodStart == default ? now : invoice.PeriodStart.ToUniversalTime();
+            var end = invoice.PeriodEnd == default ? start.AddMonths(1) : invoice.PeriodEnd.ToUniversalTime();
+            var amount = invoice.AmountDue / 100m;
+            localInvoice = new PlatformInvoice
+            {
+                OrganizationId = local.OrganizationId,
+                OrganizationSubscriptionId = local.OrganizationSubscriptionId,
+                PlanId = local.PlanId,
+                BillingPeriodStart = DateOnly.FromDateTime(start),
+                BillingPeriodEnd = DateOnly.FromDateTime(end),
+                CoachCount = 1,
+                PricePerCoach = local.MonthlyPricePerCoach,
+                Subtotal = amount,
+                TotalAmount = amount,
+                InvoiceStatus = InvoiceStatus.Overdue,
+                GeneratedAt = now,
+                StripeInvoiceId = invoice.Id,
+                PastDueSince = now,
+                GracePeriodEndDate = now.AddDays(14)
+            };
+            _db.Invoices.Add(localInvoice);
+        }
+        else
+        {
+            localInvoice.InvoiceStatus = InvoiceStatus.Overdue;
+            localInvoice.PastDueSince ??= now;
+            localInvoice.GracePeriodEndDate ??= now.AddDays(14);
+        }
         await _db.SaveChangesAsync(cancellationToken);
     }
 

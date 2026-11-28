@@ -21,6 +21,14 @@ This file is the concise, canonical record of business rules confirmed by the pr
 3. The Direct payment instruction template is configured by Admin under Payment Settings, separate from Email Settings. Token payment instructions remain system-defined and do not use this template.
 4. When Staff registers a participant in a course and selects Direct or Token payment, the system generates the fee description and the description field is not editable.
 
+## Platform subscription billing
+
+1. When an automatic Plan subscription payment fails, the Plan enters `PastDue` and receives a 14-day grace period beginning at the payment failure time.
+2. The organization may correct its payment method or manually pay the outstanding invoice during the grace period.
+3. If payment is still unsuccessful when the grace period ends, the Plan subscription is cancelled and paid-only access is removed.
+4. Plan subscription invoices do not use a manual due date. They record `PastDueSince` and `GracePeriodEndDate` for payment-recovery tracking.
+5. Monthly Plan invoices are created by Stripe Subscription billing and synchronized through Stripe webhooks. ClassLift does not run a separate monthly invoice-generation job.
+
 ## Course registration messaging
 
 1. After a participant is successfully registered in a course, Staff sees a success message using the organization's configured participant term and the wording "registered successfully".

@@ -3,11 +3,11 @@
 
 namespace Billing.Services.Jobs
 {
-    public class DunningJob
+    public class DailyDunningJob
     {
         private readonly DunningService _dunningService;
 
-        public DunningJob(DunningService dunningService)
+        public DailyDunningJob(DunningService dunningService)
         {
             _dunningService = dunningService;
         }

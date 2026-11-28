@@ -7,12 +7,10 @@ namespace Billing.Controllers
     [Route("Billing")]
     public class BillingController : Controller
     {
-        private readonly MonthlyBillingJob _monthlyBillingJob;
         private readonly DailyBillingJob _dailyBillingJob;
 
-        public BillingController(MonthlyBillingJob monthlyBillingJob, DailyBillingJob dailyBillingJob)
+        public BillingController(DailyBillingJob dailyBillingJob)
         {
-            _monthlyBillingJob = monthlyBillingJob;
             _dailyBillingJob = dailyBillingJob;
         }
 
@@ -21,17 +19,6 @@ namespace Billing.Controllers
         {
             return View();
         }
-
-        [HttpPost("RunMonthlyJob")]
-        public async Task<IActionResult> RunMonthlyJob()
-        {
-            await _monthlyBillingJob.RunAsync();
-
-            TempData["Success"] = "Monthly billing completed successfully.";
-
-            return RedirectToAction(nameof(Index));
-        }
-
 
         [HttpPost("RunDailyJob")]
         public async Task<IActionResult> RunDailyJob()
@@ -43,15 +30,5 @@ namespace Billing.Controllers
             return RedirectToAction(nameof(Index));
         }
 
-
-        //[HttpPost("GenerateInvoices")]
-        //public async Task<IActionResult> GenerateInvoices()
-        //{
-        //    await _monthlyBillingJob.RunAsync();
-
-        //    TempData["Success"] = "Monthly billing completed successfully.";
-
-        //    return RedirectToAction(nameof(Index));
-        //}
     }
 }

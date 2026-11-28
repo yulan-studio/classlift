@@ -6,7 +6,6 @@ namespace Billing.Services.Jobs
     public class DailyBillingJob
     {
         private readonly InvoiceService _invoiceService;
-        private readonly DunningService _dunningService;
         private readonly BillingRunService _billingRunService;
         private readonly global::Billing.Services.Provisioning.UnverifiedTenantCleanupService _unverifiedTenantCleanupService;
         
@@ -14,13 +13,11 @@ namespace Billing.Services.Jobs
 
         public DailyBillingJob(
             InvoiceService invoiceService,
-            DunningService dunningService,
             BillingRunService billingRunService,
             global::Billing.Services.Provisioning.UnverifiedTenantCleanupService unverifiedTenantCleanupService,
             ILogger<DailyBillingJob> logger)
         {
             _invoiceService = invoiceService;
-            _dunningService = dunningService;
             _billingRunService = billingRunService;
             _unverifiedTenantCleanupService = unverifiedTenantCleanupService;
             _logger = logger;
@@ -40,9 +37,9 @@ namespace Billing.Services.Jobs
                 //var deletedUnverified = await _unverifiedTenantCleanupService.DeleteExpiredUnverifiedTenantsAsync();
                 var deletedUnverified = 0;
 
-				var overDued = await _dunningService.MarkOverdueInvoicesAsync();
-
-                await _billingRunService.CompleteRunAsync(run, activated, 0, overDued);
+				// DailyBilling 只负责把已结束的 Trial 转换为正式 Active Plan。
+				// PastDue 宽限期和自动取消由独立的 daily-dunning 任务处理。
+				await _billingRunService.CompleteRunAsync(run, activated, 0, 0);
                 _logger.LogInformation(
                     "Daily Billing Job completed successfully at {Time}. Deleted {DeletedUnverified} unverified tenant databases.",
                     DateTime.UtcNow,

@@ -6,6 +6,8 @@
 
         public const string Active = "Active";
 
+        public const string PastDue = "PastDue";
+
         public const string Suspended = "Suspended";
 
         public const string Cancelled = "Cancelled";
