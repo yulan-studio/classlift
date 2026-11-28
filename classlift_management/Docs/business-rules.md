@@ -267,3 +267,4 @@ This file is the concise, canonical record of business rules confirmed by the pr
 
 - For Student Progress, decide which non-numeric status options are available for an observation dimension, if structured statuses are added.
 - For Student Progress, decide whether Coaches need a separate internal-only note field. The AI-assisted report draft itself is not family-visible until approved.
+- Subscription event recording is temporarily paused while the Stripe subscription lifecycle event model is redesigned. Existing `subscription_events` history is retained and must not be treated as complete until the redesign is implemented.

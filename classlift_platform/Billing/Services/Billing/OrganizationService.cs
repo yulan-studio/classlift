@@ -85,7 +85,6 @@ public class OrganizationService
             .ToListAsync(cancellationToken);
         foreach (var subscription in localSubscriptions)
         {
-            var oldStatus = subscription.Status;
             subscription.Status = SubscriptionStatus.Cancelled;
             subscription.EndDate ??= now;
             subscription.CancelledAt ??= now;
@@ -93,26 +92,6 @@ public class OrganizationService
             subscription.CancelAtPeriodEnd = false;
             subscription.UpdatedAt = now;
 
-            if (!await _context.SubscriptionEvents.AnyAsync(e =>
-                    e.OrganizationSubscriptionId == subscription.OrganizationSubscriptionId &&
-                    e.EventType == SubscriptionEventTypes.Cancelled &&
-                    e.NewStatus == SubscriptionStatus.Cancelled,
-                    cancellationToken))
-            {
-                _context.SubscriptionEvents.Add(new SubscriptionEvent
-                {
-                    OrganizationId = organization.OrganizationId,
-                    OrganizationSubscriptionId = subscription.OrganizationSubscriptionId,
-                    EventType = SubscriptionEventTypes.Cancelled,
-                    OldPlanId = subscription.PlanId,
-                    OldStatus = oldStatus,
-                    NewStatus = SubscriptionStatus.Cancelled,
-                    EffectiveAt = now,
-                    CreatedAt = now,
-                    CreatedBy = "Stripe",
-                    Reason = "Stripe Subscription reached its cancellation date."
-                });
-            }
         }
 
         var addOnSubscriptions = await _context.OrganizationAddOnSubscriptions
@@ -176,27 +155,12 @@ public class OrganizationService
 
         foreach (var subscription in cancellableSubscriptions)
         {
-            var oldStatus = subscription.Status;
             subscription.Status = SubscriptionStatus.Cancelled;
             subscription.EndDate = now;
             subscription.CancelledAt = now;
             subscription.AutoRenew = 0;
             subscription.UpdatedAt = now;
 
-            _context.SubscriptionEvents.Add(new SubscriptionEvent
-            {
-                OrganizationId = organizationId,
-                OrganizationSubscriptionId = subscription.OrganizationSubscriptionId,
-                EventType = SubscriptionEventTypes.Cancelled,
-                OldPlanId = subscription.PlanId,
-                NewPlanId = null,
-                OldStatus = oldStatus,
-                NewStatus = SubscriptionStatus.Cancelled,
-                EffectiveAt = now,
-                CreatedAt = now,
-                CreatedBy = cancelledBy,
-                Reason = reason ?? "Organization cancelled from admin portal"
-            });
         }
 
         await _context.SaveChangesAsync();
