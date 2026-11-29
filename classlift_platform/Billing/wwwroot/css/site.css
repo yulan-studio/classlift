@@ -21,6 +21,11 @@ body {
   margin-bottom: 60px;
 }
 
+h1 {
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
 .billing-nav {
   gap: 0.35rem;
 }
