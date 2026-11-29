@@ -42,7 +42,12 @@
                     <td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
                     <td>@invoice.TotalAmount.ToString("C")</td>
                     <td><span class="badge bg-light text-dark">@invoice.InvoiceStatus</span></td>
-                    <td><a asp-action="Invoice" asp-route-id="@invoice.InvoiceId">Details</a></td>
+                    <td>
+                        @if (invoice.InvoiceStatus == "Overdue" || invoice.InvoiceStatus == "Pending")
+                        {
+                            <a asp-action="Invoice" asp-route-id="@invoice.InvoiceId">Details</a>
+                        }
+                    </td>
                 </tr>
             }
             </tbody>
