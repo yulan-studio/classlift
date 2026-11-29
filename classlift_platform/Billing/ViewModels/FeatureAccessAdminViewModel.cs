@@ -33,6 +33,7 @@ namespace Billing.ViewModels
     public class OrganizationAddOnAccessItem
     {
         public string AddOnName { get; set; } = "";
+        public string Description { get; set; } = "";
         public string AddOnKey { get; set; } = "";
         public string FeatureName { get; set; } = "";
         public string FeatureKey { get; set; } = "";

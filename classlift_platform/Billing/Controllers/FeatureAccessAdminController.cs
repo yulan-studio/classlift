@@ -117,6 +117,7 @@ namespace Billing.Controllers
                     .Select(s => new OrganizationAddOnAccessItem
                     {
                         AddOnName = s.AddOn.Name,
+                        Description = s.AddOn.Description ?? "",
                         AddOnKey = s.AddOn.AddOnKey,
                         FeatureName = s.AddOn.Feature.FeatureName,
                         FeatureKey = s.AddOn.Feature.FeatureKey,
@@ -133,6 +134,7 @@ namespace Billing.Controllers
                         .Select(e => new OrganizationAddOnAccessItem
                         {
                             AddOnName = e.AddOn.Name,
+                            Description = e.AddOn.Description ?? "",
                             AddOnKey = e.AddOn.AddOnKey,
                             FeatureName = e.AddOn.Feature.FeatureName,
                             FeatureKey = e.AddOn.Feature.FeatureKey,

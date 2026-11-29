@@ -19,6 +19,7 @@ public partial class BillingDbContext : IdentityDbContext
     {
     }
 
+
     public virtual DbSet<BillingRun> BillingRuns { get; set; }
     public virtual DbSet<Feature> Features { get; set; }
     public virtual DbSet<AddOn> AddOns { get; set; }
