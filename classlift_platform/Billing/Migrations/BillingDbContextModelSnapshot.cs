@@ -658,6 +658,9 @@ namespace Billing.Migrations
                         .HasColumnType("datetime")
                         .HasDefaultValueSql("CURRENT_TIMESTAMP");
 
+                    b.Property<DateTime?>("CurrentPeriodEnd")
+                        .HasColumnType("datetime");
+
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime");
 

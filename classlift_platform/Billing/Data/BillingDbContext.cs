@@ -383,6 +383,7 @@ public partial class BillingDbContext : IdentityDbContext
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("datetime");
             entity.Property(e => e.EndDate).HasColumnType("datetime");
+            entity.Property(e => e.CurrentPeriodEnd).HasColumnType("datetime");
             entity.Property(e => e.MonthlyPricePerCoach).HasPrecision(10, 2);
             entity.Property(e => e.OrganizationId).HasColumnName("OrganizationID");
             entity.Property(e => e.OrganizationSubscriptionscol)

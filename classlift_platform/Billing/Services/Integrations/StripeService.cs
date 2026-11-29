@@ -325,6 +325,9 @@ public sealed class StripeService
             throw new InvalidOperationException("Pending Plan change was not found for the Stripe Checkout session.");
 
         var now = DateTime.UtcNow;
+        var stripeCurrentPeriodEnd = await GetStripeCurrentPeriodEndAsync(
+            session.SubscriptionId,
+            cancellationToken);
         var isInitialSubscription = session.Metadata.TryGetValue("is_initial_subscription", out var initialValue) &&
                                      bool.TryParse(initialValue, out var initial) && initial;
         var trialEnd = now.AddDays(30);
@@ -352,6 +355,7 @@ public sealed class StripeService
             TrialEndDate = isInitialSubscription ? trialEnd : null,
             ActivatedAt = isInitialSubscription ? null : now,
             AutoRenew = 1,
+            CurrentPeriodEnd = stripeCurrentPeriodEnd,
             MonthlyPricePerCoach = plan.PricePerCoach,
             StripeSubscriptionId = session.SubscriptionId,
             CancelAtPeriodEnd = false,
@@ -391,6 +395,8 @@ public sealed class StripeService
         if (local == null) return;
         local.Status = SubscriptionStatus.Active;
         local.LastBilledDate = DateTime.UtcNow;
+        if (invoice.PeriodEnd != default)
+            local.CurrentPeriodEnd = invoice.PeriodEnd.ToUniversalTime();
         local.EndDate = null;
         local.UpdatedAt = DateTime.UtcNow;
         await UpsertPlanInvoiceAndPaymentAsync(invoice, local, cancellationToken);
@@ -443,6 +449,7 @@ public sealed class StripeService
             IsTrial = 0,
             ActivatedAt = now,
             AutoRenew = 1,
+            CurrentPeriodEnd = invoice.PeriodEnd == default ? null : invoice.PeriodEnd.ToUniversalTime(),
             MonthlyPricePerCoach = plan.PricePerCoach,
             StripeSubscriptionId = subscriptionId,
             CancelAtPeriodEnd = false,
@@ -604,6 +611,10 @@ public sealed class StripeService
         };
         local.CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd;
         local.AutoRenew = stripeSubscription.CancelAtPeriodEnd ? (sbyte)0 : (sbyte)1;
+        var currentPeriodEnd = stripeSubscription.Items?.Data?
+            .FirstOrDefault()?.CurrentPeriodEnd;
+        if (currentPeriodEnd.HasValue)
+            local.CurrentPeriodEnd = currentPeriodEnd.Value;
         local.UpdatedAt = DateTime.UtcNow;
 
         // 同步与当前 Stripe Plan 对应的取消请求。这样页面刷新时可以显示
@@ -947,8 +958,6 @@ public sealed class StripeService
             local.CurrentPeriodEnd = currentPeriodEnd.Value;
         }
         local.UpdatedAt = DateTime.UtcNow;
-        if (stripeSubscription.CancelAtPeriodEnd)
-            local.EndDate = local.CurrentPeriodEnd;
 
         await _db.SaveChangesAsync(cancellationToken);
     }

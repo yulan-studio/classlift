@@ -29,6 +29,11 @@ public partial class OrganizationSubscription
 
     public DateTime? LastBilledDate { get; set; }
 
+    /// <summary>
+    /// Stripe 当前计费周期结束时间。它不是实际取消时间；实际结束时间由 EndDate 表示。
+    /// </summary>
+    public DateTime? CurrentPeriodEnd { get; set; }
+
     public sbyte AutoRenew { get; set; }
 
     public string? StripeSubscriptionId { get; set; }
