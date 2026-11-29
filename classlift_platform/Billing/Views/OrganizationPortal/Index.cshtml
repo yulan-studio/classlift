@@ -20,14 +20,6 @@
             </button>
         </form>
     }
-    else if (Model.CurrentSubscription?.CancelAtPeriodEnd == true)
-    {
-        <div class="alert alert-warning mt-2 mb-0">
-            Plan cancellation is scheduled for
-            <strong>@(Model.CurrentSubscription.EndDate?.ToLocalTime().ToString("yyyy-MM-dd") ?? "the end of the current billing period")</strong>.
-            The Plan remains available until then. Add-ons are managed separately.
-        </div>
-    }
 </div>
 
 <div class="row g-3 mb-4">
