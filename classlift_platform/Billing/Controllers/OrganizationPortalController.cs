@@ -309,7 +309,9 @@ public sealed class OrganizationPortalController : Controller
                         ? addOnSubscription.OrganizationAddOnSubscriptionId : null,
                     AddOnKey = item.AddOn.AddOnKey,
                     Name = item.AddOn.Name,
-                    Status = "Not purchased",
+                    Status = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out addOnSubscription)
+                        ? addOnSubscription.Status
+                        : "Not purchased",
                     IsEligible = item.IsEligible,
                     CancelAtPeriodEnd = false,
                     CurrentPeriodEnd = null,
