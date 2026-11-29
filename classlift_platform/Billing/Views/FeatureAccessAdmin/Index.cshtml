@@ -42,34 +42,62 @@
             @Model.PlanName
         </p>
 
-        <table class="table table-bordered table-striped mt-3">
-            <thead>
-                <tr>
-                    <th>Access</th>
-                    <th>Feature</th>
-                    <th>Feature Key</th>
-                </tr>
-            </thead>
-
+        <h4 class="mt-4">Features included in current Plan</h4>
+        <p class="text-muted">These features are part of the Plan. Organization-configurable features may be turned on or off by the organization.</p>
+        <table class="table table-bordered table-striped">
+            <thead><tr><th>Feature</th><th>Key</th><th>Configuration</th><th>Effective access</th></tr></thead>
             <tbody>
-                @foreach (var feature in Model.Features)
-                {
-                    <tr>
-                        <td>
-                            @if (feature.HasAccess)
-                            {
-                                <span class="badge bg-success">Enabled</span>
-                            }
-                            else
-                            {
-                                <span class="badge bg-secondary">Disabled</span>
-                            }
-                        </td>
+            @foreach (var feature in Model.IncludedFeatures)
+            {
+                <tr>
+                    <td>@feature.FeatureName</td>
+                    <td><code>@feature.FeatureKey</code></td>
+                    <td>@(feature.IsOrganizationConfigurable ? "Organization configurable" : "Always included")</td>
+                    <td><span class="badge @(feature.IsEnabled ? "bg-success" : "bg-warning text-dark")">@(feature.IsEnabled ? "Enabled" : "Disabled by organization")</span></td>
+                </tr>
+            }
+            </tbody>
+        </table>
 
-                        <td>@feature.FeatureName</td>
-                        <td>@feature.FeatureKey</td>
-                    </tr>
-                }
+        <h4 class="mt-4">Features not included in current Plan</h4>
+        <p class="text-muted">These features are outside the current Plan and cannot be enabled through organization settings.</p>
+        <table class="table table-bordered table-striped">
+            <thead><tr><th>Feature</th><th>Key</th><th>Status</th></tr></thead>
+            <tbody>
+            @foreach (var feature in Model.ExcludedFeatures)
+            {
+                <tr><td>@feature.FeatureName</td><td><code>@feature.FeatureKey</code></td><td><span class="badge bg-secondary">Not included</span></td></tr>
+            }
+            </tbody>
+        </table>
+
+        <h4 class="mt-4">Purchased Add-ons</h4>
+        <table class="table table-bordered table-striped">
+            <thead><tr><th>Add-on</th><th>Add-on key</th><th>Feature provided</th><th>Status</th><th>Price</th></tr></thead>
+            <tbody>
+            @if (Model.PurchasedAddOns.Count == 0)
+            {
+                <tr><td colspan="5" class="text-muted">No purchased add-ons.</td></tr>
+            }
+            @foreach (var addOn in Model.PurchasedAddOns)
+            {
+                <tr><td>@addOn.AddOnName</td><td><code>@addOn.AddOnKey</code></td><td>@addOn.FeatureName <small class="text-muted">(@addOn.FeatureKey)</small></td><td><span class="badge bg-success">@addOn.Status</span></td><td>@addOn.MonthlyPrice.ToString("C") / month</td></tr>
+            }
+            </tbody>
+        </table>
+
+        <h4 class="mt-4">Add-ons allowed by current Plan</h4>
+        <table class="table table-bordered table-striped">
+            <thead><tr><th>Add-on</th><th>Add-on key</th><th>Feature provided</th><th>Availability</th><th>Price</th></tr></thead>
+            <tbody>
+            @if (Model.EligibleAddOns.Count == 0)
+            {
+                <tr><td colspan="5" class="text-muted">No eligible add-ons.</td></tr>
+            }
+            @foreach (var addOn in Model.EligibleAddOns)
+            {
+                <tr><td>@addOn.AddOnName</td><td><code>@addOn.AddOnKey</code></td><td>@addOn.FeatureName <small class="text-muted">(@addOn.FeatureKey)</small></td><td><span class="badge bg-info text-dark">Eligible to purchase</span></td><td>@addOn.MonthlyPrice.ToString("C") / month</td></tr>
+            }
             </tbody>
         </table>
     }

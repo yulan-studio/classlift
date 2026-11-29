@@ -13,6 +13,10 @@ namespace Billing.ViewModels
         public List<SelectListItem> Organizations { get; set; } = new();
 
         public List<FeatureAccessItem> Features { get; set; } = new();
+        public List<FeatureAccessItem> IncludedFeatures { get; set; } = new();
+        public List<FeatureAccessItem> ExcludedFeatures { get; set; } = new();
+        public List<OrganizationAddOnAccessItem> PurchasedAddOns { get; set; } = new();
+        public List<OrganizationAddOnAccessItem> EligibleAddOns { get; set; } = new();
     }
 
     public class FeatureAccessItem
@@ -22,5 +26,16 @@ namespace Billing.ViewModels
         public bool HasAccess { get; set; }
         public bool IsOrganizationConfigurable { get; set; }
         public bool IsEnabled { get; set; }
+    }
+
+    public class OrganizationAddOnAccessItem
+    {
+        public string AddOnName { get; set; } = "";
+        public string AddOnKey { get; set; } = "";
+        public string FeatureName { get; set; } = "";
+        public string FeatureKey { get; set; } = "";
+        public string Status { get; set; } = "";
+        public decimal MonthlyPrice { get; set; }
+        public string Currency { get; set; } = "CAD";
     }
 }

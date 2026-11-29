@@ -1,4 +1,5 @@
 ﻿using Billing.Data;
+using Billing.Constants;
 using Billing.Services.Billing;
 using Billing.ViewModels;
 using Microsoft.AspNetCore.Mvc;
@@ -54,15 +55,81 @@ namespace Billing.Controllers
                 model.OrganizationName = organization?.OrganizationName;
                 model.PlanName = featureContext?.PlanName ?? "No active subscription";
 
+                var planId = featureContext?.PlanId;
+                var planFeatureIds = planId.HasValue
+                    ? await _context.Planfeatures
+                        .Where(pf => pf.PlanId == planId.Value)
+                        .Select(pf => pf.FeatureId)
+                        .ToListAsync()
+                    : new List<int>();
+                var planFeatureIdSet = planFeatureIds.ToHashSet();
+                var settings = await _context.OrganizationFeatureSettings
+                    .Where(s => s.OrganizationId == organizationId.Value)
+                    .ToDictionaryAsync(s => s.FeatureId, s => s.IsEnabled);
+
                 model.Features = allFeatures.Select(f => new FeatureAccessItem
                 {
                     FeatureKey = f.FeatureKey,
                     FeatureName = f.FeatureName,
-                    HasAccess = featureContext != null &&
-                                featureContext.Features.Contains(f.FeatureKey),
+                    HasAccess = featureContext?.Features.Contains(f.FeatureKey) == true,
                     IsOrganizationConfigurable = f.IsOrganizationConfigurable,
-                    IsEnabled = featureContext != null && featureContext.Features.Contains(f.FeatureKey)
+                    IsEnabled = featureContext?.Features.Contains(f.FeatureKey) == true
                 }).ToList();
+
+                model.IncludedFeatures = allFeatures
+                    .Where(f => planFeatureIdSet.Contains(f.FeatureId))
+                    .Select(f => new FeatureAccessItem
+                    {
+                        FeatureKey = f.FeatureKey,
+                        FeatureName = f.FeatureName,
+                        HasAccess = featureContext?.Features.Contains(f.FeatureKey) == true,
+                        IsOrganizationConfigurable = f.IsOrganizationConfigurable,
+                        IsEnabled = !f.IsOrganizationConfigurable || !settings.TryGetValue(f.FeatureId, out var enabled) || enabled
+                    }).ToList();
+
+                model.ExcludedFeatures = allFeatures
+                    .Where(f => !planFeatureIdSet.Contains(f.FeatureId))
+                    .Select(f => new FeatureAccessItem
+                    {
+                        FeatureKey = f.FeatureKey,
+                        FeatureName = f.FeatureName,
+                        HasAccess = false,
+                        IsOrganizationConfigurable = f.IsOrganizationConfigurable,
+                        IsEnabled = false
+                    }).ToList();
+
+                model.PurchasedAddOns = await _context.OrganizationAddOnSubscriptions
+                    .Include(s => s.AddOn).ThenInclude(a => a.Feature)
+                    .Where(s => s.OrganizationId == organizationId.Value &&
+                                (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
+                    .OrderBy(s => s.AddOn.Name)
+                    .Select(s => new OrganizationAddOnAccessItem
+                    {
+                        AddOnName = s.AddOn.Name,
+                        AddOnKey = s.AddOn.AddOnKey,
+                        FeatureName = s.AddOn.Feature.FeatureName,
+                        FeatureKey = s.AddOn.Feature.FeatureKey,
+                        Status = s.Status,
+                        MonthlyPrice = s.MonthlyPrice,
+                        Currency = s.Currency
+                    }).ToListAsync();
+
+                model.EligibleAddOns = planId.HasValue
+                    ? await _context.PlanAddOnEligibilities
+                        .Include(e => e.AddOn).ThenInclude(a => a.Feature)
+                        .Where(e => e.PlanId == planId.Value && e.IsEligible && e.AddOn.IsActive)
+                        .OrderBy(e => e.AddOn.Name)
+                        .Select(e => new OrganizationAddOnAccessItem
+                        {
+                            AddOnName = e.AddOn.Name,
+                            AddOnKey = e.AddOn.AddOnKey,
+                            FeatureName = e.AddOn.Feature.FeatureName,
+                            FeatureKey = e.AddOn.Feature.FeatureKey,
+                            MonthlyPrice = e.AddOn.MonthlyPrice,
+                            Currency = e.AddOn.Currency,
+                            Status = "Eligible to purchase"
+                        }).ToListAsync()
+                    : new List<OrganizationAddOnAccessItem>();
             }
 
             return View(model);
