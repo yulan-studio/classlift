@@ -61,7 +61,12 @@
                         <td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
                         <td>@invoice.Amount.ToString("C") @invoice.Currency</td>
                         <td><span class="badge bg-light text-dark">@invoice.Status</span></td>
-                        <td><a href="@(invoice.AddOn.AddOnKey == Billing.Constants.FeatureKeys.ActivityManagement ? "/organization/addons/activity-management" : "/organization/plan")">Details</a></td>
+                        <td>
+                            @if (invoice.Status == "Overdue" || invoice.Status == "Pending")
+                            {
+                                <a href="@(invoice.AddOn.AddOnKey == Billing.Constants.FeatureKeys.ActivityManagement ? "/organization/addons/activity-management" : "/organization/plan")">Details</a>
+                            }
+                        </td>
                     </tr>
                 }
             }

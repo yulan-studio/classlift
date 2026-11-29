@@ -101,7 +101,18 @@ public sealed class OrganizationPortalController : Controller
     }
 
     [HttpGet("dashboard")]
-    public IActionResult Dashboard() => View();
+    public async Task<IActionResult> Dashboard(CancellationToken cancellationToken)
+    {
+        var organizationId = await GetOrganizationIdAsync(cancellationToken);
+        if (organizationId == null) return Forbid();
+
+        var organization = await _context.Organizations
+            .AsNoTracking()
+            .SingleOrDefaultAsync(o => o.OrganizationId == organizationId, cancellationToken);
+        if (organization == null) return NotFound();
+
+        return View(organization);
+    }
 
     [HttpPost("plan/checkout")]
     [ValidateAntiForgeryToken]
