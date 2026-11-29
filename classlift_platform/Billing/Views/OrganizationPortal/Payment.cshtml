@@ -1,0 +1,19 @@
+@{
+    ViewData["Title"] = "Payment";
+    var paymentStatus = ViewData["PaymentStatus"] as string;
+}
+
+<h1>Payment</h1>
+
+@if (paymentStatus == "success")
+{
+    <div class="alert alert-success">Payment completed successfully. Your billing information will be updated shortly.</div>
+}
+else if (paymentStatus == "cancelled")
+{
+    <div class="alert alert-warning">Payment was cancelled.</div>
+}
+else
+{
+    <div class="alert alert-info">Payment status is unavailable.</div>
+}

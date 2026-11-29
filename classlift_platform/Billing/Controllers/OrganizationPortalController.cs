@@ -114,6 +114,13 @@ public sealed class OrganizationPortalController : Controller
         return View(organization);
     }
 
+    [HttpGet("payment")]
+    public IActionResult Payment(string? payment)
+    {
+        ViewData["PaymentStatus"] = payment;
+        return View();
+    }
+
     [HttpPost("plan/checkout")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PlanCheckout(int planId, CancellationToken cancellationToken)

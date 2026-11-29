@@ -109,8 +109,8 @@ public sealed class StripeService
         var session = await new SessionService().CreateAsync(new SessionCreateOptions
         {
             Mode = "subscription",
-            SuccessUrl = $"{baseUrl}/organization?payment=success",
-            CancelUrl = $"{baseUrl}/organization?payment=cancelled",
+            SuccessUrl = $"{baseUrl}/organization/payment?payment=success",
+            CancelUrl = $"{baseUrl}/organization/payment?payment=cancelled",
             ClientReferenceId = $"organization:{organizationId}:plan:{planId}",
             Metadata = metadata,
             // 首次购买时 Stripe 管理 30 天 Trial；Change Plan 时不设置 Trial。
