@@ -20,8 +20,8 @@
         <div class="container-fluid">
 
             <a class="navbar-brand"
-               href="/Dashboard">
-                ClassLift Billing
+               href="@(User.IsInRole("OrganizationAdmin") ? "/organization" : "/Dashboard")">
+                @(User.IsInRole("OrganizationAdmin") ? "My Billing" : "ClassLift Billing")
             </a>
 
             <button class="navbar-toggler"
