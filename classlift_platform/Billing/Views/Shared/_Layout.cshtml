@@ -19,10 +19,10 @@
     <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
         <div class="container-fluid">
 
-            <a class="navbar-brand"
-               href="@(User.IsInRole("OrganizationAdmin") ? "/organization" : "/Dashboard")">
-                @(User.IsInRole("OrganizationAdmin") ? "My Billing" : "ClassLift Billing")
-            </a>
+            @if (User.IsInRole("Admin"))
+            {
+                <a class="navbar-brand" href="/Dashboard">ClassLift Billing</a>
+            }
 
             <button class="navbar-toggler"
                     type="button"
