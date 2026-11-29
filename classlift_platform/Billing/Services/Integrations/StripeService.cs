@@ -355,7 +355,7 @@ public sealed class StripeService
             TrialEndDate = isInitialSubscription ? trialEnd : null,
             ActivatedAt = isInitialSubscription ? null : now,
             AutoRenew = 1,
-            CurrentPeriodEnd = stripeCurrentPeriodEnd,
+            CurrentPeriodEnd = stripeCurrentPeriodEnd ?? now.AddMonths(1),
             MonthlyPricePerCoach = plan.PricePerCoach,
             StripeSubscriptionId = session.SubscriptionId,
             CancelAtPeriodEnd = false,
@@ -393,10 +393,21 @@ public sealed class StripeService
         // 不会执行；本次只更新订阅状态并写入本地 invoice/payment。
         local ??= await EnsurePlanSubscriptionFromInvoiceAsync(invoice, subscriptionId, cancellationToken);
         if (local == null) return;
+        var wasPastDue = local.Status == SubscriptionStatus.PastDue;
         local.Status = SubscriptionStatus.Active;
         local.LastBilledDate = DateTime.UtcNow;
-        if (invoice.PeriodEnd != default)
-            local.CurrentPeriodEnd = invoice.PeriodEnd.ToUniversalTime();
+        if (!wasPastDue)
+        {
+            var recurringPeriodStart = invoice.PeriodStart == default
+                ? local.StartDate.ToUniversalTime()
+                : invoice.PeriodStart.ToUniversalTime();
+            var recurringPeriodEnd = invoice.PeriodEnd == default
+                ? recurringPeriodStart.AddMonths(1)
+                : invoice.PeriodEnd.ToUniversalTime();
+            if (recurringPeriodEnd <= recurringPeriodStart)
+                recurringPeriodEnd = recurringPeriodStart.AddMonths(1);
+            local.CurrentPeriodEnd = recurringPeriodEnd;
+        }
         local.EndDate = null;
         local.UpdatedAt = DateTime.UtcNow;
         await UpsertPlanInvoiceAndPaymentAsync(invoice, local, cancellationToken);
@@ -449,7 +460,9 @@ public sealed class StripeService
             IsTrial = 0,
             ActivatedAt = now,
             AutoRenew = 1,
-            CurrentPeriodEnd = invoice.PeriodEnd == default ? null : invoice.PeriodEnd.ToUniversalTime(),
+            CurrentPeriodEnd = invoice.PeriodEnd == default
+                ? now.AddMonths(1)
+                : invoice.PeriodEnd.ToUniversalTime(),
             MonthlyPricePerCoach = plan.PricePerCoach,
             StripeSubscriptionId = subscriptionId,
             CancelAtPeriodEnd = false,
@@ -509,8 +522,12 @@ public sealed class StripeService
             .FirstOrDefaultAsync(cancellationToken);
         var coachCount = pending?.CoachCount ?? 1;
         var amount = stripeInvoice.AmountPaid / 100m;
-        var start = stripeInvoice.PeriodStart == default ? DateTime.UtcNow : stripeInvoice.PeriodStart.ToUniversalTime();
+        var start = stripeInvoice.PeriodStart == default
+            ? subscription.StartDate.ToUniversalTime()
+            : stripeInvoice.PeriodStart.ToUniversalTime();
         var end = stripeInvoice.PeriodEnd == default ? start.AddMonths(1) : stripeInvoice.PeriodEnd.ToUniversalTime();
+        if (end <= start)
+            end = start.AddMonths(1);
         var localInvoice = new PlatformInvoice
         {
             OrganizationId = subscription.OrganizationId,
@@ -562,8 +579,12 @@ public sealed class StripeService
             i => i.StripeInvoiceId == invoice.Id, cancellationToken);
         if (localInvoice == null)
         {
-            var start = invoice.PeriodStart == default ? now : invoice.PeriodStart.ToUniversalTime();
+            var start = invoice.PeriodStart == default
+                ? (local.CurrentPeriodEnd?.AddMonths(-1) ?? local.StartDate).ToUniversalTime()
+                : invoice.PeriodStart.ToUniversalTime();
             var end = invoice.PeriodEnd == default ? start.AddMonths(1) : invoice.PeriodEnd.ToUniversalTime();
+            if (end <= start)
+                end = start.AddMonths(1);
             var amount = invoice.AmountDue / 100m;
             localInvoice = new PlatformInvoice
             {
@@ -774,11 +795,12 @@ public sealed class StripeService
         local ??= await EnsureAddOnSubscriptionFromInvoiceAsync(invoice, subscriptionId, cancellationToken);
         if (local == null) return;
 
+        var wasPastDue = local.Status == AddOnStatus.PastDue;
         local.Status = AddOnStatus.Active;
         local.CancelledAt = null;
         local.EndDate = null;
         local.UpdatedAt = DateTime.UtcNow;
-        if (invoice.PeriodEnd != default)
+        if (!wasPastDue && invoice.PeriodEnd != default)
             local.CurrentPeriodEnd = invoice.PeriodEnd;
 
         await UpsertAddOnInvoiceAsync(invoice, local, "Paid", cancellationToken);
@@ -927,7 +949,7 @@ public sealed class StripeService
         local.Status = status;
         var lineItemPeriod = await GetStripeInvoiceLinePeriodAsync(stripeInvoice, cancellationToken);
         var billingPeriodStart = lineItemPeriod?.Start ?? (stripeInvoice.PeriodStart == default
-            ? now
+            ? (local.BillingPeriodStart ?? subscription.StartDate).ToUniversalTime()
             : stripeInvoice.PeriodStart.ToUniversalTime());
         var billingPeriodEnd = lineItemPeriod?.End ?? (stripeInvoice.PeriodEnd == default
             ? billingPeriodStart.AddMonths(1)
