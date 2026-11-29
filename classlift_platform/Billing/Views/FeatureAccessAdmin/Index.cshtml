@@ -62,11 +62,16 @@
         <h4 class="mt-4">Features not included in current Plan</h4>
         <p class="text-muted">These features are outside the current Plan and cannot be enabled through organization settings.</p>
         <table class="table table-bordered table-striped">
-            <thead><tr><th>Feature</th><th>Key</th><th>Status</th></tr></thead>
+            <thead><tr><th>Plan</th><th>Feature</th><th>Key</th><th>Status</th></tr></thead>
             <tbody>
             @foreach (var feature in Model.ExcludedFeatures)
             {
-                <tr><td>@feature.FeatureName</td><td><code>@feature.FeatureKey</code></td><td><span class="badge bg-secondary">Not included</span></td></tr>
+                <tr>
+                    <td>@feature.PlanName</td>
+                    <td>@feature.FeatureName</td>
+                    <td><code>@feature.FeatureKey</code></td>
+                    <td><span class="badge bg-secondary">Not included</span></td>
+                </tr>
             }
             </tbody>
         </table>

@@ -21,11 +21,13 @@ namespace Billing.ViewModels
 
     public class FeatureAccessItem
     {
+        public string PlanName { get; set; } = "";
         public string FeatureKey { get; set; } = "";
         public string FeatureName { get; set; } = "";
         public bool HasAccess { get; set; }
         public bool IsOrganizationConfigurable { get; set; }
         public bool IsEnabled { get; set; }
+        public List<string> IncludedInPlans { get; set; } = new();
     }
 
     public class OrganizationAddOnAccessItem

@@ -87,16 +87,27 @@ namespace Billing.Controllers
                         IsEnabled = !f.IsOrganizationConfigurable || !settings.TryGetValue(f.FeatureId, out var enabled) || enabled
                     }).ToList();
 
-                model.ExcludedFeatures = allFeatures
+                var excludedFeatureIds = allFeatures
                     .Where(f => !planFeatureIdSet.Contains(f.FeatureId))
-                    .Select(f => new FeatureAccessItem
+                    .Select(f => f.FeatureId)
+                    .ToHashSet();
+                model.ExcludedFeatures = await _context.Planfeatures
+                    .Include(pf => pf.Plan)
+                    .Include(pf => pf.Feature)
+                    .Where(pf => excludedFeatureIds.Contains(pf.FeatureId))
+                    .OrderBy(pf => pf.Plan.PricePerCoach)
+                    .ThenBy(pf => pf.Plan.PlanName)
+                    .ThenBy(pf => pf.Feature.FeatureName)
+                    .Select(pf => new FeatureAccessItem
                     {
-                        FeatureKey = f.FeatureKey,
-                        FeatureName = f.FeatureName,
+                        PlanName = pf.Plan.PlanName,
+                        FeatureKey = pf.Feature.FeatureKey,
+                        FeatureName = pf.Feature.FeatureName,
                         HasAccess = false,
-                        IsOrganizationConfigurable = f.IsOrganizationConfigurable,
-                        IsEnabled = false
-                    }).ToList();
+                        IsOrganizationConfigurable = pf.Feature.IsOrganizationConfigurable,
+                        IsEnabled = false,
+                        IncludedInPlans = new List<string> { pf.Plan.PlanName }
+                    }).ToListAsync();
 
                 model.PurchasedAddOns = await _context.OrganizationAddOnSubscriptions
                     .Include(s => s.AddOn).ThenInclude(a => a.Feature)
