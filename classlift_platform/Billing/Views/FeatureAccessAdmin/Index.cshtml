@@ -76,32 +76,17 @@
             </tbody>
         </table>
 
-        <h4 class="mt-4">Purchased Add-ons</h4>
-        <table class="table table-bordered table-striped">
-            <thead><tr><th>Add-on</th><th>Add-on key</th><th>Feature provided</th><th>Status</th><th>Price</th></tr></thead>
-            <tbody>
-            @if (Model.PurchasedAddOns.Count == 0)
-            {
-                <tr><td colspan="5" class="text-muted">No purchased add-ons.</td></tr>
-            }
-            @foreach (var addOn in Model.PurchasedAddOns)
-            {
-                <tr><td>@addOn.AddOnName</td><td><code>@addOn.AddOnKey</code></td><td>@addOn.FeatureName <small class="text-muted">(@addOn.FeatureKey)</small></td><td><span class="badge bg-success">@addOn.Status</span></td><td>@addOn.MonthlyPrice.ToString("C") / month</td></tr>
-            }
-            </tbody>
-        </table>
-
         <h4 class="mt-4">Add-ons allowed by current Plan</h4>
         <table class="table table-bordered table-striped">
             <thead><tr><th>Add-on</th><th>Add-on key</th><th>Feature provided</th><th>Availability</th><th>Price</th></tr></thead>
             <tbody>
             @if (Model.EligibleAddOns.Count == 0)
             {
-                <tr><td colspan="5" class="text-muted">No eligible add-ons.</td></tr>
+                <tr><td colspan="5" class="text-muted">No add-ons are available for this Plan.</td></tr>
             }
             @foreach (var addOn in Model.EligibleAddOns)
             {
-                <tr><td>@addOn.AddOnName</td><td><code>@addOn.AddOnKey</code></td><td>@addOn.FeatureName <small class="text-muted">(@addOn.FeatureKey)</small></td><td><span class="badge bg-info text-dark">Eligible to purchase</span></td><td>@addOn.MonthlyPrice.ToString("C") / month</td></tr>
+                <tr><td>@addOn.AddOnName</td><td><code>@addOn.AddOnKey</code></td><td>@addOn.FeatureName <small class="text-muted">(@addOn.FeatureKey)</small></td><td><span class="badge @(addOn.Status == "Active" ? "bg-success" : "bg-info text-dark")">@(addOn.Status == "Active" ? "Active" : "Eligible to purchase")</span></td><td>@addOn.MonthlyPrice.ToString("C") / month</td></tr>
             }
             </tbody>
         </table>

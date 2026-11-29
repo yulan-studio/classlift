@@ -138,7 +138,14 @@ namespace Billing.Controllers
                             FeatureKey = e.AddOn.Feature.FeatureKey,
                             MonthlyPrice = e.AddOn.MonthlyPrice,
                             Currency = e.AddOn.Currency,
-                            Status = "Eligible to purchase"
+                            Status = _context.OrganizationAddOnSubscriptions.Any(s =>
+                                s.OrganizationId == organizationId.Value &&
+                                s.AddOnId == e.AddOnId &&
+                                (s.Status == AddOnStatus.Active ||
+                                 s.Status == AddOnStatus.Trial ||
+                                 s.Status == AddOnStatus.PastDue))
+                                ? "Active"
+                                : "Eligible to purchase"
                         }).ToListAsync()
                     : new List<OrganizationAddOnAccessItem>();
             }
