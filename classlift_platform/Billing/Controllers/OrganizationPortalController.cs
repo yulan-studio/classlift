@@ -121,7 +121,7 @@ public sealed class OrganizationPortalController : Controller
         return View();
     }
 
-    [HttpPost("plan/checkout")]
+    [HttpPost("change-plan/checkout")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PlanCheckout(int planId, CancellationToken cancellationToken)
     {
@@ -147,7 +147,7 @@ public sealed class OrganizationPortalController : Controller
         }
     }
 
-    [HttpPost("plan/pending-payment")]
+    [HttpPost("change-plan/pending-payment")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> ResumePendingPlanPayment(CancellationToken cancellationToken)
     {
@@ -162,7 +162,15 @@ public sealed class OrganizationPortalController : Controller
             return RedirectToAction(nameof(Plan));
         }
 
-        var checkoutUrl = await _stripe.GetCheckoutUrlAsync(pending.StripeCheckoutSessionId, cancellationToken);
+        string? checkoutUrl;
+        try
+        {
+            checkoutUrl = await _stripe.GetCheckoutUrlAsync(pending.StripeCheckoutSessionId, cancellationToken);
+        }
+        catch (StripeException)
+        {
+            checkoutUrl = null;
+        }
         if (string.IsNullOrWhiteSpace(checkoutUrl))
         {
             TempData["Error"] = "The pending Stripe Checkout session is no longer available. Please start a new Plan change.";
@@ -172,6 +180,26 @@ public sealed class OrganizationPortalController : Controller
         }
 
         return Redirect(checkoutUrl);
+    }
+
+    [HttpPost("change-plan/cancel-pending")]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> CancelPendingPlanPayment(CancellationToken cancellationToken)
+    {
+        var organizationId = await GetOrganizationIdAsync(cancellationToken);
+        if (organizationId == null) return Forbid();
+
+        var pending = await _context.PendingPlanChanges
+            .SingleOrDefaultAsync(p => p.OrganizationId == organizationId && p.Status == "PendingPayment",
+                cancellationToken);
+        if (pending != null)
+        {
+            pending.Status = "Cancelled";
+            pending.ExpiresAt ??= DateTime.UtcNow;
+            await _context.SaveChangesAsync(cancellationToken);
+        }
+
+        return RedirectToAction(nameof(Plan));
     }
 
     private async Task<int?> GetOrganizationIdAsync(CancellationToken cancellationToken)
