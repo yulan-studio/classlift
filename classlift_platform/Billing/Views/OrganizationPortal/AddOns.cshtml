@@ -6,20 +6,29 @@
 <h1 class="mb-4">Add-ons</h1>
 
 <div class="card mb-4">
-    <div class="card-header"><h2 class="h5 mb-0">Optional add-ons</h2></div>
+    <div class="card-header"><h2 class="h5 mb-0">All add-ons</h2></div>
     <div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr><th>Add-on</th><th>Purchase</th></tr></thead>
+            <thead><tr><th>Add-on</th><th>Status</th><th>Current period ends</th><th></th></tr></thead>
             <tbody>
             @if (Model.AddOns.Count == 0)
             {
-                <tr><td colspan="2" class="text-muted">No eligible add-ons available for purchase.</td></tr>
+                <tr><td colspan="4" class="text-muted">No add-ons available.</td></tr>
             }
             else
             {
                 @foreach (var addOn in Model.AddOns)
                 {
-                    <tr><td>@addOn.Name</td><td><a class="btn btn-outline-primary btn-sm" href="@addOn.ManagementUrl">Purchase</a></td></tr>
+                    <tr>
+                        <td>@addOn.Name</td>
+                        <td><span class="badge @(addOn.Status == "Active" || addOn.Status == "Trial" ? "bg-success" : "bg-secondary")">@addOn.Status</span></td>
+                        <td>@(addOn.CurrentPeriodEnd?.ToLocalTime().ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td>
+                            <a class="btn btn-outline-primary btn-sm" href="@addOn.ManagementUrl">
+                                @(addOn.Status == "Not purchased" ? "Purchase" : "Details")
+                            </a>
+                        </td>
+                    </tr>
                 }
             }
             </tbody>

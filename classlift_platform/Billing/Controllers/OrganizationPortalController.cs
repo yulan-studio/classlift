@@ -234,7 +234,7 @@ public sealed class OrganizationPortalController : Controller
             AddOnInvoices = addOnInvoices,
             CurrentSubscription = subscription,
             AddOns = addOns
-                .Where(item => item.IsEligible && !item.IsActive)
+                .Where(item => item.IsEligible || activeAddOnSubscriptions.ContainsKey(item.AddOn.AddOnId))
                 .Select(item => new OrganizationAddOnViewModel
             {
                 SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var addOnSubscription)
@@ -302,7 +302,7 @@ public sealed class OrganizationPortalController : Controller
             Organization = organization,
             AddOnInvoices = addOnInvoices,
             AddOns = addOns
-                .Where(item => item.IsEligible && !item.IsActive)
+                .Where(item => item.IsEligible || activeAddOnSubscriptions.ContainsKey(item.AddOn.AddOnId))
                 .Select(item => new OrganizationAddOnViewModel
                 {
                     SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var addOnSubscription)
