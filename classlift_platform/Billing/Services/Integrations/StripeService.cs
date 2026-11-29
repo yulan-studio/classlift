@@ -717,13 +717,18 @@ public sealed class StripeService
             return;
 
         var now = DateTime.UtcNow;
+        var stripeCurrentPeriodEnd = await GetStripeCurrentPeriodEndAsync(
+            session.SubscriptionId,
+            cancellationToken);
         var subscription = new OrganizationAddOnSubscription
         {
             OrganizationId = organizationId,
             AddOnId = addOn.AddOnId,
             Status = AddOnStatus.Active,
             StartDate = now,
-            CurrentPeriodEnd = now.AddMonths(1),
+            // 首次创建时直接保存 Stripe 的周期结束时间；只有 Stripe 没有返回时
+            // 才使用临时兜底值，后续 Webhook 会再次同步真实值。
+            CurrentPeriodEnd = stripeCurrentPeriodEnd ?? now.AddMonths(1),
             MonthlyPrice = addOn.MonthlyPrice,
             Currency = addOn.Currency,
             BillingCycle = addOn.BillingCycle,
@@ -816,6 +821,27 @@ public sealed class StripeService
         _db.OrganizationAddOnSubscriptions.Add(subscription);
         await _db.SaveChangesAsync(cancellationToken);
         return subscription;
+    }
+
+    /// <summary>
+    /// 从 Stripe Subscription Item 读取当前计费周期结束时间。
+    /// Stripe 将该时间保存在 Item，而不是顶层 Subscription 对象。
+    /// </summary>
+    private async Task<DateTime?> GetStripeCurrentPeriodEndAsync(
+        string? stripeSubscriptionId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(stripeSubscriptionId) ||
+            string.IsNullOrWhiteSpace(_settings.SecretKey))
+            return null;
+
+        StripeConfiguration.ApiKey = _settings.SecretKey;
+        var stripeSubscription = await new SubscriptionService().GetAsync(
+            stripeSubscriptionId,
+            cancellationToken: cancellationToken);
+
+        return stripeSubscription.Items?.Data?
+            .FirstOrDefault()?.CurrentPeriodEnd;
     }
 
     public async Task ProcessAddOnRecurringInvoicePaymentFailedAsync(
@@ -912,6 +938,14 @@ public sealed class StripeService
 
         local.Status = MapStripeSubscriptionStatus(stripeSubscription.Status);
         local.CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd;
+        
+        // 周期时间保存在 Subscription Item 中。
+        var currentPeriodEnd = stripeSubscription.Items?.Data?
+            .FirstOrDefault()?.CurrentPeriodEnd;
+        if (currentPeriodEnd.HasValue)
+        {
+            local.CurrentPeriodEnd = currentPeriodEnd.Value;
+        }
         local.UpdatedAt = DateTime.UtcNow;
         if (stripeSubscription.CancelAtPeriodEnd)
             local.EndDate = local.CurrentPeriodEnd;

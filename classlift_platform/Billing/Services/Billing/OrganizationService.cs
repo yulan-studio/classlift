@@ -198,11 +198,11 @@ public class OrganizationService
             throw;
         }
 
-        // Stripe customer.subscription.updated Webhook 会再次同步这些字段。
-        // 这里仅保存“已安排周期末取消”的显示状态，绝不能提前标记为 Cancelled。
+        // Stripe customer.subscription.updated Webhook 会同步正确的
+        // CurrentPeriodEnd。这里仅保存“已安排周期末取消”的显示状态，
+        // 绝不能提前把 Status 标记为 Cancelled。
         subscription.CancelAtPeriodEnd = true;
         subscription.AutoRenew = false;
-        subscription.EndDate = subscription.CurrentPeriodEnd;
         subscription.UpdatedAt = DateTime.UtcNow;
         await _context.SaveChangesAsync(cancellationToken);
     }
