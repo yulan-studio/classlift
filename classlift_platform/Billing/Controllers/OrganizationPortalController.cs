@@ -154,8 +154,9 @@ public sealed class OrganizationPortalController : Controller
         var organizationId = await GetOrganizationIdAsync(cancellationToken);
         if (organizationId == null) return Forbid();
         var pending = await _context.PendingPlanChanges
-            .SingleOrDefaultAsync(p => p.OrganizationId == organizationId && p.Status == "PendingPayment",
-                cancellationToken);
+            .Where(p => p.OrganizationId == organizationId && p.Status == "PendingPayment")
+            .OrderByDescending(p => p.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
         if (pending == null || string.IsNullOrWhiteSpace(pending.StripeCheckoutSessionId))
         {
             TempData["Error"] = "The pending Plan payment could not be found.";
@@ -189,13 +190,17 @@ public sealed class OrganizationPortalController : Controller
         var organizationId = await GetOrganizationIdAsync(cancellationToken);
         if (organizationId == null) return Forbid();
 
-        var pending = await _context.PendingPlanChanges
-            .SingleOrDefaultAsync(p => p.OrganizationId == organizationId && p.Status == "PendingPayment",
-                cancellationToken);
-        if (pending != null)
+        var pendingChanges = await _context.PendingPlanChanges
+            .Where(p => p.OrganizationId == organizationId && p.Status == "PendingPayment")
+            .ToListAsync(cancellationToken);
+        if (pendingChanges.Count > 0)
         {
-            pending.Status = "Cancelled";
-            pending.ExpiresAt ??= DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            foreach (var pending in pendingChanges)
+            {
+                pending.Status = "Cancelled";
+                pending.ExpiresAt ??= now;
+            }
             await _context.SaveChangesAsync(cancellationToken);
         }
 
