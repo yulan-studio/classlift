@@ -32,40 +32,21 @@
     <div class="card-header"><h2 class="h5 mb-0">Optional add-ons</h2></div>
     <div class="table-responsive">
         <table class="table table-hover mb-0">
-            <thead><tr><th>Add-on</th><th>Status</th><th>Current period ends</th><th>Manage</th><th>Cancel</th></tr></thead>
+            <thead><tr><th>Add-on</th><th>Purchase</th></tr></thead>
             <tbody>
-            @foreach (var addOn in Model.AddOns)
+            @if (Model.AddOns.Count == 0)
             {
-                <tr>
-                    <td>@addOn.Name</td>
-                    <td>
-                        <span class="badge @(addOn.Status == "Active" || addOn.Status == "Trial" ? "bg-success" : "bg-secondary")">
-                            @addOn.Status
-                        </span>
-                        @if (addOn.CancelAtPeriodEnd)
-                        {
-                            <small class="d-block text-warning">Cancellation scheduled</small>
-                        }
-                    </td>
-                    <td>@(addOn.CurrentPeriodEnd?.ToLocalTime().ToString("yyyy-MM-dd") ?? "-")</td>
-                    <td><a class="btn btn-outline-primary btn-sm" href="@addOn.ManagementUrl">Manage</a></td>
-                    <td>
-                        @if (addOn.SubscriptionId.HasValue && !addOn.CancelAtPeriodEnd && addOn.Status != "Cancelled")
-                        {
-                            <form asp-action="CancelAddOn" asp-route-subscriptionId="@addOn.SubscriptionId" method="post">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn btn-outline-danger btn-sm"
-                                        onclick="return confirm('Cancel this Add-on at the end of the current billing period?');">
-                                    Cancel Add-on
-                                </button>
-                            </form>
-                        }
-                        else if (addOn.CancelAtPeriodEnd)
-                        {
-                            <span class="text-muted">At period end</span>
-                        }
-                    </td>
-                </tr>
+                <tr><td colspan="2" class="text-muted">No eligible add-ons available for purchase.</td></tr>
+            }
+            else
+            {
+                @foreach (var addOn in Model.AddOns)
+                {
+                    <tr>
+                        <td>@addOn.Name</td>
+                        <td><a class="btn btn-outline-primary btn-sm" href="@addOn.ManagementUrl">Purchase</a></td>
+                    </tr>
+                }
             }
             </tbody>
         </table>
@@ -93,6 +74,11 @@
                         <td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
                         <td>@invoice.Amount.ToString("C") @invoice.Currency</td>
                         <td><span class="badge bg-light text-dark">@invoice.Status</span></td>
+                        <td>
+                            <a href="@(invoice.AddOn.AddOnKey == Billing.Constants.FeatureKeys.ActivityManagement
+                                ? "/organization/addons/activity-management"
+                                : "/organization")">Details</a>
+                        </td>
                     </tr>
                 }
             }

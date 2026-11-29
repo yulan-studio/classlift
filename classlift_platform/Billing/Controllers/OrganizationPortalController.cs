@@ -233,7 +233,9 @@ public sealed class OrganizationPortalController : Controller
             Payments = payments,
             AddOnInvoices = addOnInvoices,
             CurrentSubscription = subscription,
-            AddOns = addOns.Select(item => new OrganizationAddOnViewModel
+            AddOns = addOns
+                .Where(item => item.IsEligible && !item.IsActive)
+                .Select(item => new OrganizationAddOnViewModel
             {
                 SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var addOnSubscription)
                     ? addOnSubscription.OrganizationAddOnSubscriptionId
