@@ -202,6 +202,13 @@ public sealed class OrganizationPortalController : Controller
         return RedirectToAction(nameof(Plan));
     }
 
+    [HttpGet("change-plan/cancel-pending")]
+    public IActionResult CancelPendingPlanPaymentLink()
+    {
+        TempData["Error"] = "Please use the Cancel pending payment button on the Change Plan page.";
+        return RedirectToAction(nameof(Plan));
+    }
+
     private async Task<int?> GetOrganizationIdAsync(CancellationToken cancellationToken)
     {
         var userId = OrganizationAuthorization.GetUserId(User);
