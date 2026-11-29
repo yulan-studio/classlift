@@ -50,9 +50,13 @@
             {
                 @foreach (var invoice in Model.AddOnInvoices)
                 {
+                    var periodEnd = invoice.BillingPeriodStart.HasValue &&
+                        (!invoice.BillingPeriodEnd.HasValue || invoice.BillingPeriodEnd <= invoice.BillingPeriodStart)
+                        ? invoice.BillingPeriodStart.Value.AddMonths(1)
+                        : invoice.BillingPeriodEnd;
                     <tr>
                         <td>@invoice.AddOn.Name</td>
-                        <td>@(invoice.BillingPeriodStart?.ToString("yyyy-MM-dd") ?? "-") – @(invoice.BillingPeriodEnd?.ToString("yyyy-MM-dd") ?? "-")</td>
+                        <td>@(invoice.BillingPeriodStart?.ToString("yyyy-MM-dd") ?? "-") – @(periodEnd?.ToString("yyyy-MM-dd") ?? "-")</td>
                         <td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td>
                         <td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
                         <td>@invoice.Amount.ToString("C") @invoice.Currency</td>

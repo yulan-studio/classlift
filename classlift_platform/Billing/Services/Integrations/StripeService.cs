@@ -925,12 +925,15 @@ public sealed class StripeService
         local.Amount = stripeInvoice.AmountPaid / 100m;
         local.Currency = (stripeInvoice.Currency ?? subscription.Currency).ToUpperInvariant();
         local.Status = status;
-        var billingPeriodStart = stripeInvoice.PeriodStart == default
+        var lineItemPeriod = await GetStripeInvoiceLinePeriodAsync(stripeInvoice, cancellationToken);
+        var billingPeriodStart = lineItemPeriod?.Start ?? (stripeInvoice.PeriodStart == default
             ? now
-            : stripeInvoice.PeriodStart.ToUniversalTime();
-        var billingPeriodEnd = stripeInvoice.PeriodEnd == default
+            : stripeInvoice.PeriodStart.ToUniversalTime());
+        var billingPeriodEnd = lineItemPeriod?.End ?? (stripeInvoice.PeriodEnd == default
             ? billingPeriodStart.AddMonths(1)
-            : stripeInvoice.PeriodEnd.ToUniversalTime();
+            : stripeInvoice.PeriodEnd.ToUniversalTime());
+        if (billingPeriodEnd <= billingPeriodStart)
+            billingPeriodEnd = billingPeriodStart.AddMonths(1);
         local.BillingPeriodStart = billingPeriodStart;
         local.BillingPeriodEnd = billingPeriodEnd;
         local.PaidAt = status == "Paid" ? now : local.PaidAt;
@@ -955,6 +958,29 @@ public sealed class StripeService
                 });
             }
         }
+    }
+
+    private async Task<(DateTime Start, DateTime End)?> GetStripeInvoiceLinePeriodAsync(
+        Stripe.Invoice invoice,
+        CancellationToken cancellationToken)
+    {
+        var invoiceWithLines = invoice;
+        if (invoice.Lines?.Data == null || invoice.Lines.Data.Count == 0)
+        {
+            StripeConfiguration.ApiKey = _settings.SecretKey;
+            invoiceWithLines = await new Stripe.InvoiceService().GetAsync(
+                invoice.Id,
+                new InvoiceGetOptions { Expand = new List<string> { "lines.data" } });
+        }
+
+        var period = invoiceWithLines.Lines?.Data?
+            .Select(line => line.Period)
+            .FirstOrDefault(item => item != null);
+
+        if (period == null || period.Start == default || period.End == default)
+            return null;
+
+        return (period.Start.ToUniversalTime(), period.End.ToUniversalTime());
     }
 
     public async Task ProcessAddOnSubscriptionUpdatedAsync(
