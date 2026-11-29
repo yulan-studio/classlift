@@ -75,7 +75,7 @@ public sealed class OrganizationPortalController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    [HttpGet("plan")]
+    [HttpGet("change-plan")]
     public async Task<IActionResult> Plan(CancellationToken cancellationToken)
     {
         var organizationId = await GetOrganizationIdAsync(cancellationToken);
@@ -161,7 +161,7 @@ public sealed class OrganizationPortalController : Controller
             .Select(a => (int?)a.OrganizationId).FirstOrDefaultAsync(cancellationToken);
     }
 
-    [HttpGet("")]
+    [HttpGet("plan")]
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var userId = OrganizationAuthorization.GetUserId(User);
@@ -250,7 +250,7 @@ public sealed class OrganizationPortalController : Controller
                 CurrentPeriodEnd = addOnSubscription?.CurrentPeriodEnd,
                 ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
                     ? "/organization/addons/activity-management"
-                    : "/organization"
+                    : "/organization/plan"
             }).ToList()
         });
     }
@@ -314,7 +314,7 @@ public sealed class OrganizationPortalController : Controller
                     CancelAtPeriodEnd = false,
                     CurrentPeriodEnd = null,
                     ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
-                        ? "/organization/addons/activity-management" : "/organization"
+                        ? "/organization/addons/activity-management" : "/organization/plan"
                 }).ToList()
         });
     }
