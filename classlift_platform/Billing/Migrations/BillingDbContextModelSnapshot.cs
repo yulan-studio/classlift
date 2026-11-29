@@ -122,6 +122,9 @@ namespace Billing.Migrations
                         .HasMaxLength(10)
                         .HasColumnType("varchar(10)");
 
+                    b.Property<DateTime?>("GracePeriodEndDate")
+                        .HasColumnType("datetime");
+
                     b.Property<int>("OrganizationAddOnSubscriptionId")
                         .HasColumnType("int")
                         .HasColumnName("OrganizationAddOnSubscriptionID");
@@ -131,6 +134,9 @@ namespace Billing.Migrations
                         .HasColumnName("OrganizationID");
 
                     b.Property<DateTime?>("PaidAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime?>("PastDueSince")
                         .HasColumnType("datetime");
 
                     b.Property<DateTime?>("PaymentFailedAt")
@@ -364,6 +370,9 @@ namespace Billing.Migrations
                     b.Property<DateTime?>("PastDueSince")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<DateTime?>("PaymentFailedAt")
+                        .HasColumnType("datetime");
+
                     b.Property<int>("PlanId")
                         .HasColumnType("int")
                         .HasColumnName("PlanID");
@@ -377,6 +386,10 @@ namespace Billing.Migrations
                         .HasColumnName("PromotionID");
 
                     b.Property<string>("StripeInvoiceId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("StripeSubscriptionId")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
 

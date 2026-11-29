@@ -215,6 +215,8 @@ public partial class BillingDbContext : IdentityDbContext
             entity.Property(e => e.BillingPeriodEnd).HasColumnType("datetime");
             entity.Property(e => e.PaidAt).HasColumnType("datetime");
             entity.Property(e => e.PaymentFailedAt).HasColumnType("datetime");
+            entity.Property(e => e.PastDueSince).HasColumnType("datetime");
+            entity.Property(e => e.GracePeriodEndDate).HasColumnType("datetime");
             entity.Property(e => e.CreatedAt).HasDefaultValueSql("CURRENT_TIMESTAMP").HasColumnType("datetime");
             entity.Property(e => e.UpdatedAt).HasColumnType("datetime");
             entity.HasIndex(e => e.StripeInvoiceId).IsUnique();
@@ -288,12 +290,14 @@ public partial class BillingDbContext : IdentityDbContext
             entity.Property(e => e.OrganizationId).HasColumnName("OrganizationID");
             entity.Property(e => e.OrganizationSubscriptionId).HasColumnName("OrganizationSubscriptionID");
             entity.Property(e => e.PaidAt).HasColumnType("datetime");
+            entity.Property(e => e.PaymentFailedAt).HasColumnType("datetime");
             entity.Property(e => e.PlanId).HasColumnName("PlanID");
             entity.Property(e => e.PricePerCoach).HasPrecision(10, 2);
             entity.Property(e => e.PromotionId).HasColumnName("PromotionID");
             entity.Property(e => e.Subtotal).HasPrecision(10, 2);
             entity.Property(e => e.TotalAmount).HasPrecision(10, 2);
             entity.Property(e => e.StripeInvoiceId).HasMaxLength(255);
+            entity.Property(e => e.StripeSubscriptionId).HasMaxLength(255);
             entity.HasIndex(e => e.StripeInvoiceId).IsUnique();
 
             entity.HasOne(d => d.Organization).WithMany(p => p.Invoices)

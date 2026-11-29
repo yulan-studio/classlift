@@ -579,6 +579,8 @@ public sealed class StripeService
                 InvoiceStatus = InvoiceStatus.Overdue,
                 GeneratedAt = now,
                 StripeInvoiceId = invoice.Id,
+                StripeSubscriptionId = subscriptionId,
+                PaymentFailedAt = now,
                 PastDueSince = now,
                 GracePeriodEndDate = now.AddDays(14)
             };
@@ -587,6 +589,8 @@ public sealed class StripeService
         else
         {
             localInvoice.InvoiceStatus = InvoiceStatus.Overdue;
+            localInvoice.StripeSubscriptionId = subscriptionId;
+            localInvoice.PaymentFailedAt = now;
             localInvoice.PastDueSince ??= now;
             localInvoice.GracePeriodEndDate ??= now.AddDays(14);
         }
@@ -866,9 +870,17 @@ public sealed class StripeService
             s => s.StripeSubscriptionId == subscriptionId, cancellationToken);
         if (local == null) return;
 
+        var now = DateTime.UtcNow;
         local.Status = AddOnStatus.PastDue;
-        local.UpdatedAt = DateTime.UtcNow;
+        local.UpdatedAt = now;
         await UpsertAddOnInvoiceAsync(invoice, local, "Failed", cancellationToken);
+        var addOnInvoice = await _db.AddOnInvoices.SingleOrDefaultAsync(
+            i => i.StripeInvoiceId == invoice.Id, cancellationToken);
+        if (addOnInvoice != null)
+        {
+            addOnInvoice.PastDueSince ??= now;
+            addOnInvoice.GracePeriodEndDate ??= now.AddDays(14);
+        }
         await _db.SaveChangesAsync(cancellationToken);
     }
 

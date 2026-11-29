@@ -15,6 +15,8 @@ public sealed class AddOnInvoice
     public DateTime? BillingPeriodEnd { get; set; }
     public DateTime? PaidAt { get; set; }
     public DateTime? PaymentFailedAt { get; set; }
+    public DateTime? PastDueSince { get; set; }
+    public DateTime? GracePeriodEndDate { get; set; }
     public DateTime CreatedAt { get; set; }
     public DateTime? UpdatedAt { get; set; }
 

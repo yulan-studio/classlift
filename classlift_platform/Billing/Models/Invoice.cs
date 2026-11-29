@@ -35,11 +35,16 @@ public partial class Invoice
 
     public DateTime? PaidAt { get; set; }
 
+    /// <summary>Stripe Plan Invoice 最近一次付款失败的时间。</summary>
+    public DateTime? PaymentFailedAt { get; set; }
+
     public DateTime? PastDueSince { get; set; }
 
     public DateTime? GracePeriodEndDate { get; set; }
 
     public string? StripeInvoiceId { get; set; }
+
+    public string? StripeSubscriptionId { get; set; }
 
     public virtual Organization Organization { get; set; } = null!;
 
