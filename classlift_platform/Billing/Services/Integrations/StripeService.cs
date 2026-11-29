@@ -925,8 +925,14 @@ public sealed class StripeService
         local.Amount = stripeInvoice.AmountPaid / 100m;
         local.Currency = (stripeInvoice.Currency ?? subscription.Currency).ToUpperInvariant();
         local.Status = status;
-        local.BillingPeriodStart = stripeInvoice.PeriodStart == default ? null : stripeInvoice.PeriodStart;
-        local.BillingPeriodEnd = stripeInvoice.PeriodEnd == default ? null : stripeInvoice.PeriodEnd;
+        var billingPeriodStart = stripeInvoice.PeriodStart == default
+            ? now
+            : stripeInvoice.PeriodStart.ToUniversalTime();
+        var billingPeriodEnd = stripeInvoice.PeriodEnd == default
+            ? billingPeriodStart.AddMonths(1)
+            : stripeInvoice.PeriodEnd.ToUniversalTime();
+        local.BillingPeriodStart = billingPeriodStart;
+        local.BillingPeriodEnd = billingPeriodEnd;
         local.PaidAt = status == "Paid" ? now : local.PaidAt;
         local.PaymentFailedAt = status == "Failed" ? now : local.PaymentFailedAt;
         local.UpdatedAt = now;
