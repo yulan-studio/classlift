@@ -255,6 +255,70 @@ public sealed class OrganizationPortalController : Controller
         });
     }
 
+    [HttpGet("addons")]
+    public async Task<IActionResult> AddOns(CancellationToken cancellationToken)
+    {
+        var organizationId = await GetOrganizationIdAsync(cancellationToken);
+        if (organizationId == null) return Forbid();
+
+        var organization = await _context.Organizations
+            .Include(o => o.CurrentPlan)
+            .FirstOrDefaultAsync(o => o.OrganizationId == organizationId, cancellationToken);
+        if (organization == null) return NotFound();
+
+        var subscription = await _context.OrganizationSubscriptions
+            .Include(s => s.Plan)
+            .Where(s => s.OrganizationId == organizationId)
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var addOnInvoices = await _context.AddOnInvoices
+            .Include(i => i.AddOn)
+            .Where(i => i.OrganizationId == organizationId)
+            .OrderByDescending(i => i.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+        var addOns = await _context.AddOns
+            .AsNoTracking()
+            .Where(a => a.IsActive)
+            .Select(a => new
+            {
+                AddOn = a,
+                IsEligible = subscription != null && _context.PlanAddOnEligibilities.Any(e =>
+                    e.PlanId == subscription.PlanId && e.AddOnId == a.AddOnId && e.IsEligible),
+                IsActive = _context.OrganizationAddOnSubscriptions.Any(s =>
+                    s.OrganizationId == organizationId && s.AddOnId == a.AddOnId &&
+                    s.Status == AddOnStatus.Active)
+            })
+            .ToListAsync(cancellationToken);
+
+        var activeAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions
+            .Where(s => s.OrganizationId == organizationId &&
+                        (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
+            .ToDictionaryAsync(s => s.AddOnId, cancellationToken);
+
+        return View(new OrganizationAddOnsViewModel
+        {
+            Organization = organization,
+            AddOnInvoices = addOnInvoices,
+            AddOns = addOns
+                .Where(item => item.IsEligible && !item.IsActive)
+                .Select(item => new OrganizationAddOnViewModel
+                {
+                    SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var addOnSubscription)
+                        ? addOnSubscription.OrganizationAddOnSubscriptionId : null,
+                    AddOnKey = item.AddOn.AddOnKey,
+                    Name = item.AddOn.Name,
+                    Status = "Not purchased",
+                    IsEligible = item.IsEligible,
+                    CancelAtPeriodEnd = false,
+                    CurrentPeriodEnd = null,
+                    ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
+                        ? "/organization/addons/activity-management" : "/organization"
+                }).ToList()
+        });
+    }
+
     [HttpGet("invoice/{id:int}")]
     public async Task<IActionResult> Invoice(int id, CancellationToken cancellationToken)
     {

@@ -15,6 +15,13 @@ public sealed class OrganizationPortalViewModel
         .Sum(p => p.Amount);
 }
 
+public sealed class OrganizationAddOnsViewModel
+{
+    public required Organization Organization { get; init; }
+    public required IReadOnlyList<AddOnInvoice> AddOnInvoices { get; init; }
+    public required IReadOnlyList<OrganizationAddOnViewModel> AddOns { get; init; }
+}
+
 public sealed class OrganizationAddOnViewModel
 {
     public int? SubscriptionId { get; init; }

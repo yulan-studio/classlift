@@ -28,65 +28,6 @@
     <div class="col-md-4"><div class="card card-body"><small class="text-muted">Successful payments</small><strong>@Model.SuccessfulPayments.ToString("C")</strong></div></div>
 </div>
 
-<div class="card mb-4">
-    <div class="card-header"><h2 class="h5 mb-0">Optional add-ons</h2></div>
-    <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead><tr><th>Add-on</th><th>Purchase</th></tr></thead>
-            <tbody>
-            @if (Model.AddOns.Count == 0)
-            {
-                <tr><td colspan="2" class="text-muted">No eligible add-ons available for purchase.</td></tr>
-            }
-            else
-            {
-                @foreach (var addOn in Model.AddOns)
-                {
-                    <tr>
-                        <td>@addOn.Name</td>
-                        <td><a class="btn btn-outline-primary btn-sm" href="@addOn.ManagementUrl">Purchase</a></td>
-                    </tr>
-                }
-            }
-            </tbody>
-        </table>
-    </div>
-</div>
-
-<div class="card mb-4">
-    <div class="card-header"><h2 class="h5 mb-0">Add-on invoices</h2></div>
-    <div class="table-responsive">
-        <table class="table table-hover mb-0">
-            <thead><tr><th>Add-on</th><th>Period</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead>
-            <tbody>
-            @if (Model.AddOnInvoices.Count == 0)
-            {
-                <tr><td colspan="6" class="text-muted">No add-on invoices</td></tr>
-            }
-            else
-            {
-                @foreach (var invoice in Model.AddOnInvoices)
-                {
-                    <tr>
-                        <td>@invoice.AddOn.Name</td>
-                        <td>@(invoice.BillingPeriodStart?.ToString("yyyy-MM-dd") ?? "-") – @(invoice.BillingPeriodEnd?.ToString("yyyy-MM-dd") ?? "-")</td>
-                        <td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td>
-                        <td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td>
-                        <td>@invoice.Amount.ToString("C") @invoice.Currency</td>
-                        <td><span class="badge bg-light text-dark">@invoice.Status</span></td>
-                        <td>
-                            <a href="@(invoice.AddOn.AddOnKey == Billing.Constants.FeatureKeys.ActivityManagement
-                                ? "/organization/addons/activity-management"
-                                : "/organization")">Details</a>
-                        </td>
-                    </tr>
-                }
-            }
-            </tbody>
-        </table>
-    </div>
-</div>
-
 <div class="card">
     <div class="card-header"><h2 class="h5 mb-0">Plan invoices</h2></div>
     <div class="table-responsive">
