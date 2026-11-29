@@ -100,6 +100,9 @@ public sealed class OrganizationPortalController : Controller
         });
     }
 
+    [HttpGet("dashboard")]
+    public IActionResult Dashboard() => View();
+
     [HttpPost("plan/checkout")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PlanCheckout(int planId, CancellationToken cancellationToken)
