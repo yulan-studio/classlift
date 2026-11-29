@@ -119,11 +119,14 @@ public sealed class StripeService
             {
                 new()
                 {
-                    Quantity = coachCount,
+                    // Create one recurring line item for the calculated monthly total.
+                    // This avoids relying on Stripe's quantity multiplication for
+                    // inline PriceData while preserving the coach count locally.
+                    Quantity = 1,
                     PriceData = new SessionLineItemPriceDataOptions
                     {
                         Currency = "cad",
-                        UnitAmount = checked((long)Math.Round(plan.PricePerCoach * 100m, 0)),
+                        UnitAmount = checked((long)Math.Round(plan.PricePerCoach * coachCount * 100m, 0)),
                         ProductData = new SessionLineItemPriceDataProductDataOptions { Name = plan.PlanName },
                         Recurring = new SessionLineItemPriceDataRecurringOptions { Interval = "month" }
                     }
