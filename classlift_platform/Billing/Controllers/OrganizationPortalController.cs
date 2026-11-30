@@ -402,6 +402,11 @@ public sealed class OrganizationPortalController : Controller
                         (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
             .ToDictionaryAsync(s => s.AddOnId, cancellationToken);
 
+        var cancelledAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions
+            .Include(s => s.AddOn)
+            .Where(s => s.OrganizationId == organizationId && s.Status == AddOnStatus.Active && s.CancelAtPeriodEnd)
+            .ToListAsync(cancellationToken);
+
         return View(new OrganizationAddOnsViewModel
         {
             Organization = organization,
@@ -418,11 +423,21 @@ public sealed class OrganizationPortalController : Controller
                         ? addOnSubscription.Status
                         : "Not purchased",
                     IsEligible = item.IsEligible,
-                    CancelAtPeriodEnd = false,
-                    CurrentPeriodEnd = null,
+                    CancelAtPeriodEnd = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out addOnSubscription) && addOnSubscription.CancelAtPeriodEnd,
+                    CurrentPeriodEnd = addOnSubscription?.CurrentPeriodEnd,
                     ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
                         ? "/organization/addons/activity-management" : "/organization/plan"
-                }).ToList()
+                }).ToList(),
+            CancelledAddOns = cancelledAddOnSubscriptions.Select(subscription => new OrganizationAddOnViewModel
+            {
+                AddOnKey = subscription.AddOn.AddOnKey,
+                Name = subscription.AddOn.Name,
+                Status = subscription.Status,
+                CancelAtPeriodEnd = true,
+                CurrentPeriodEnd = subscription.CurrentPeriodEnd,
+                ManagementUrl = subscription.AddOn.AddOnKey == FeatureKeys.ActivityManagement
+                    ? "/organization/addons/activity-management" : "/organization/plan"
+            }).ToList()
         });
     }
 

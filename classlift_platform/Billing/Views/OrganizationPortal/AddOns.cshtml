@@ -4,6 +4,15 @@
 }
 
 <h1 class="mb-4">Add-ons</h1>
+@if (Model.CancelledAddOns.Count > 0)
+{
+    <div class="alert alert-warning">
+        @foreach (var addOn in Model.CancelledAddOns)
+        {
+            <div>@addOn.Name is scheduled for cancellation at period end.</div>
+        }
+    </div>
+}
 
 <div class="card mb-4">
     <div class="card-header"><h2 class="h5 mb-0">All add-ons</h2></div>
