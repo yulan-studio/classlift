@@ -18,11 +18,11 @@
                     data-bs-target="#cancel-plan-modal">
                 Cancel Plan at period end
             </button>
+            @if (Model.HasActiveAddOns)
+            {
+                <small class="text-muted d-block mt-1">Please cancel all active add-ons before cancelling the plan.</small>
+            }
         </form>
-        @if (Model.HasActiveAddOns)
-        {
-            <small class="text-muted d-block mt-1">Cancel all active add-ons at period end first.</small>
-        }
     }
 </div>
 
