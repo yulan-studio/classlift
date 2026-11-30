@@ -1,4 +1,4 @@
-﻿using Billing.Data;
+using Billing.Data;
 using Billing.Constants;
 using Billing.Services.Billing;
 using Billing.ViewModels;
@@ -9,12 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Billing.Controllers
 {
     [Route("FeatureAccess")]
-    public class FeatureAccessAdminController : Controller
+    public class FeatureAccessController : Controller
     {
         private readonly BillingDbContext _context;
         private readonly FeatureAccessService _featureAccessService;
 
-        public FeatureAccessAdminController(
+        public FeatureAccessController(
             BillingDbContext context,
             FeatureAccessService featureAccessService)
         {
