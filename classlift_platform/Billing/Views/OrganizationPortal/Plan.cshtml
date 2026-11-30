@@ -7,10 +7,9 @@
 <div class="alert alert-info">
     <strong>About Plan changes</strong>
     <div class="small mt-1">
-        When you confirm a Plan change, our payment provider will calculate the prorated adjustment for the current billing period.
-        Any unused value from your current Plan is applied as a credit toward the new Plan, and you will be charged only the resulting difference.
-        If the adjustment results in a credit, it will remain on your account and be applied to future charges.
-        This is a one-time adjustment; your future monthly charge is based on your organization’s coach count and may change when the number of coaches increases or decreases.
+        When you change your Plan, our payment provider applies any unused credit from your current Plan to the new Plan.
+        The amount charged today may be different from your new monthly charge.
+        Your future monthly charge is based on your organization’s coach count and may change when the number of coaches increases or decreases.
     </div>
 </div>
 @if (TempData["Error"] is string error)
@@ -63,7 +62,7 @@
                 {
                     <text>Based on @Model.CoachCount coach@(Model.CoachCount == 1 ? "" : "es").</text>
                 }
-                This is the estimated recurring monthly charge. The amount due today may differ because the payment provider applies the prorated adjustment for the current billing period.
+                See the information above for details about prorated charges.
             </p>
             @if (Model.CurrentSubscription?.CancelAtPeriodEnd == true && Model.CurrentSubscription.PlanId != plan.PlanId)
             {
