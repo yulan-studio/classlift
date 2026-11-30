@@ -132,13 +132,14 @@ public sealed class OrganizationPortalController : Controller
             IncludedFeatures = allFeatures.Where(f => planFeatureIds.Contains(f.FeatureId)).Select(f => new FeatureAccessItem
             {
                 FeatureName = f.FeatureName, FeatureKey = f.FeatureKey,
+                Description = f.Description ?? "",
                 IsOrganizationConfigurable = f.IsOrganizationConfigurable,
                 IsEnabled = !f.IsOrganizationConfigurable || !settings.TryGetValue(f.FeatureId, out var enabled) || enabled
             }).ToList(),
             ExcludedFeatures = await _context.Planfeatures.Include(p => p.Plan).Include(p => p.Feature)
                 .Where(p => !planFeatureIds.Contains(p.FeatureId))
                 .OrderBy(p => p.Plan.PricePerCoach).ThenBy(p => p.Plan.PlanName).ThenBy(p => p.Feature.FeatureName)
-                .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureName = p.Feature.FeatureName, FeatureKey = p.Feature.FeatureKey })
+                .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureName = p.Feature.FeatureName, FeatureKey = p.Feature.FeatureKey, Description = p.Feature.Description ?? "" })
                 .ToListAsync(cancellationToken),
             EligibleAddOns = subscription == null ? new List<OrganizationAddOnAccessItem>() :
                 await _context.PlanAddOnEligibilities.Include(e => e.AddOn)
@@ -147,6 +148,7 @@ public sealed class OrganizationPortalController : Controller
                     .Select(e => new OrganizationAddOnAccessItem
                     {
                         AddOnName = e.AddOn.Name, AddOnKey = e.AddOn.AddOnKey,
+                        Description = e.AddOn.Description ?? "",
                         MonthlyPrice = e.AddOn.MonthlyPrice, Currency = e.AddOn.Currency,
                         Status = _context.OrganizationAddOnSubscriptions.Any(s => s.OrganizationId == organizationId.Value && s.AddOnId == e.AddOnId &&
                             (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue)) ? "Active" : "Eligible to purchase"

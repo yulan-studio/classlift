@@ -7,25 +7,25 @@
 <p><strong>Current Plan:</strong> @Model.PlanName</p>
 
 <h2 class="h5 mt-4">Features included in current Plan</h2>
-<table class="table table-bordered table-striped"><thead><tr><th>Feature</th><th>Key</th><th>Configuration</th><th>Status</th></tr></thead><tbody>
+<table class="table table-bordered table-striped"><thead><tr><th>Feature</th><th>Description</th><th>Configuration</th><th>Status</th></tr></thead><tbody>
 @foreach (var feature in Model.IncludedFeatures)
 {
-    <tr><td>@feature.FeatureName</td><td><code>@feature.FeatureKey</code></td><td>@(feature.IsOrganizationConfigurable ? "Organization configurable" : "Always included")</td><td>@(feature.IsEnabled ? "Enabled" : "Disabled by organization")</td></tr>
+    <tr><td>@feature.FeatureName</td><td>@(string.IsNullOrWhiteSpace(feature.Description) ? "-" : feature.Description)</td><td>@(feature.IsOrganizationConfigurable ? "Organization configurable" : "Always included")</td><td>@(feature.IsEnabled ? "Enabled" : "Disabled by organization")</td></tr>
 }
 </tbody></table>
 
 <h2 class="h5 mt-4">Features not included in current Plan</h2>
-<table class="table table-bordered table-striped"><thead><tr><th>Plan</th><th>Feature</th><th>Key</th><th>Status</th></tr></thead><tbody>
+<table class="table table-bordered table-striped"><thead><tr><th>Plan</th><th>Feature</th><th>Description</th><th>Status</th></tr></thead><tbody>
 @foreach (var feature in Model.ExcludedFeatures)
 {
-    <tr><td>@feature.PlanName</td><td>@feature.FeatureName</td><td><code>@feature.FeatureKey</code></td><td>Not included</td></tr>
+    <tr><td>@feature.PlanName</td><td>@feature.FeatureName</td><td>@(string.IsNullOrWhiteSpace(feature.Description) ? "-" : feature.Description)</td><td>Not included</td></tr>
 }
 </tbody></table>
 
-<h2 class="h5 mt-4">Add-ons allowed by current Plan</h2>
-<table class="table table-bordered table-striped"><thead><tr><th>Add-on</th><th>Key</th><th>Price</th><th>Status</th></tr></thead><tbody>
+<h2 class="h5 mt-4">Add-ons</h2>
+<table class="table table-bordered table-striped"><thead><tr><th>Add-on</th><th>Description</th><th>Price</th><th>Status</th></tr></thead><tbody>
 @foreach (var addOn in Model.EligibleAddOns)
 {
-    <tr><td>@addOn.AddOnName</td><td><code>@addOn.AddOnKey</code></td><td>@addOn.MonthlyPrice.ToString("C") / month</td><td>@addOn.Status</td></tr>
+    <tr><td>@addOn.AddOnName</td><td>@(string.IsNullOrWhiteSpace(addOn.Description) ? "-" : addOn.Description)</td><td>@addOn.MonthlyPrice.ToString("C") / month</td><td>@addOn.Status</td></tr>
 }
 </tbody></table>
