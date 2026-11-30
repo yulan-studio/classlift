@@ -7,10 +7,10 @@
 <div class="alert alert-info">
     <strong>About Plan changes</strong>
     <div class="small mt-1">
-        Stripe will calculate the prorated adjustment for the current billing period when you confirm the change.
-        This is a one-time adjustment and is not your future monthly charge.
-        Your recurring monthly charge is based on the number of coaches in your organization.
-        If the coach count changes, the monthly charge may change accordingly.
+        When you confirm a Plan change, our payment provider will calculate the prorated adjustment for the current billing period.
+        Any unused value from your current Plan is applied as a credit toward the new Plan, and you will be charged only the resulting difference.
+        If the adjustment results in a credit, it will remain on your account and be applied to future charges.
+        This is a one-time adjustment; your future monthly charge is based on your organization’s coach count and may change when the number of coaches increases or decreases.
     </div>
 </div>
 @if (TempData["Error"] is string error)
@@ -55,8 +55,15 @@
             <p>@plan.Description</p>
             <p><strong>@total.ToString("C") / month</strong></p>
             <p class="text-muted small mb-3">
-                Based on @billingCoachCount coach@(billingCoachCount == 1 ? "" : "es").
-                This is the estimated recurring monthly charge; the amount due today is calculated by Stripe using proration.
+                @if (Model.CoachCount <= 0)
+                {
+                    <text>Based on a minimum of 1 coach.</text>
+                }
+                else
+                {
+                    <text>Based on @Model.CoachCount coach@(Model.CoachCount == 1 ? "" : "es").</text>
+                }
+                This is the estimated recurring monthly charge. The amount due today may differ because the payment provider applies the prorated adjustment for the current billing period.
             </p>
             @if (Model.CurrentSubscription?.CancelAtPeriodEnd == true && Model.CurrentSubscription.PlanId != plan.PlanId)
             {
