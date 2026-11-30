@@ -411,12 +411,11 @@ namespace Billing.Migrations
 
                     b.HasIndex(new[] { "PromotionId" }, "FK_Invoices_Promotions");
 
+                    b.HasIndex(new[] { "OrganizationSubscriptionId", "BillingPeriodStart", "BillingPeriodEnd" }, "IDX_Invoice_Subscription_BillingPeriod");
+
                     b.HasIndex(new[] { "OrganizationId" }, "IDX_Invoices_OrganizationID");
 
                     b.HasIndex(new[] { "OrganizationSubscriptionId" }, "IDX_Invoices_OrganizationSubscriptionID");
-
-                    b.HasIndex(new[] { "OrganizationSubscriptionId", "BillingPeriodStart", "BillingPeriodEnd" }, "UX_Invoice_Subscription_BillingPeriod")
-                        .IsUnique();
 
                     b.ToTable("invoices", (string)null);
                 });

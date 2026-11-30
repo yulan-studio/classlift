@@ -278,7 +278,7 @@ public partial class BillingDbContext : IdentityDbContext
 
             entity.HasIndex(e => e.OrganizationSubscriptionId, "IDX_Invoices_OrganizationSubscriptionID");
 
-            entity.HasIndex(e => new { e.OrganizationSubscriptionId, e.BillingPeriodStart, e.BillingPeriodEnd }, "UX_Invoice_Subscription_BillingPeriod").IsUnique();
+            entity.HasIndex(e => new { e.OrganizationSubscriptionId, e.BillingPeriodStart, e.BillingPeriodEnd }, "IDX_Invoice_Subscription_BillingPeriod");
 
             entity.Property(e => e.InvoiceId).HasColumnName("InvoiceID");
             entity.Property(e => e.DiscountAmount).HasPrecision(10, 2);
