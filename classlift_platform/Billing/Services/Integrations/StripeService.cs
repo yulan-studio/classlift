@@ -595,12 +595,22 @@ public sealed class StripeService
             .FirstOrDefaultAsync(cancellationToken);
         var coachCount = pending?.CoachCount ?? 1;
         var amount = stripeInvoice.AmountPaid / 100m;
-        var start = stripeInvoice.PeriodStart == default
+        var lineItemPeriod = await GetStripeInvoiceLinePeriodAsync(stripeInvoice, cancellationToken);
+        var start = lineItemPeriod?.Start ?? (stripeInvoice.PeriodStart == default
             ? subscription.StartDate.ToUniversalTime()
-            : stripeInvoice.PeriodStart.ToUniversalTime();
-        var end = stripeInvoice.PeriodEnd == default ? start.AddMonths(1) : stripeInvoice.PeriodEnd.ToUniversalTime();
+            : stripeInvoice.PeriodStart.ToUniversalTime());
+        var end = lineItemPeriod?.End ?? (stripeInvoice.PeriodEnd == default
+            ? start.AddMonths(1)
+            : stripeInvoice.PeriodEnd.ToUniversalTime());
+
+        // A proration invoice can report the change date for both invoice
+        // period fields. In that case use the subscription's actual billing
+        // cycle instead of displaying a one-day period.
         if (end <= start)
-            end = start.AddMonths(1);
+        {
+            end = subscription.CurrentPeriodEnd?.ToUniversalTime() ?? start.AddMonths(1);
+            start = end.AddMonths(-1);
+        }
         var localInvoice = new PlatformInvoice
         {
             OrganizationId = subscription.OrganizationId,
