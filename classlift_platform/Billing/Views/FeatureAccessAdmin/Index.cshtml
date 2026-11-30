@@ -45,7 +45,7 @@
         <h4 class="mt-4">Features included in current Plan</h4>
         <p class="text-muted">These features are part of the Plan. Organization-configurable features may be turned on or off by the organization.</p>
         <table class="table table-bordered table-striped">
-            <thead><tr><th>Feature</th><th>Key</th><th>Configuration</th><th>Effective access</th></tr></thead>
+            <thead><tr><th>Feature</th><th>Key</th><th>Configuration</th><th>Status</th></tr></thead>
             <tbody>
             @foreach (var feature in Model.IncludedFeatures)
             {
@@ -78,7 +78,7 @@
 
         <h4 class="mt-4">Add-ons allowed by current Plan</h4>
         <table class="table table-bordered table-striped">
-            <thead><tr><th>Add-on</th><th>key</th><th>Price</th><th>Availability</th></tr></thead>
+            <thead><tr><th>Add-on</th><th>key</th><th>Price</th><th>Status</th></tr></thead>
             <tbody>
             @if (Model.EligibleAddOns.Count == 0)
             {
