@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Billing.Controllers
 {
-    [Route("[controller]")]
+    [Route("FeatureAccess")]
     public class FeatureAccessAdminController : Controller
     {
         private readonly BillingDbContext _context;
@@ -152,7 +152,7 @@ namespace Billing.Controllers
                     : new List<OrganizationAddOnAccessItem>();
             }
 
-            return View(model);
+            return View("~/Views/FeatureAccess/Index.cshtml", model);
         }
 
     }
