@@ -82,8 +82,9 @@ public sealed class StripeService
 
         subscription.PlanId = planId;
         subscription.MonthlyPricePerCoach = plan.PricePerCoach;
-        subscription.CurrentPeriodEnd = updated.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd
-            ?? subscription.CurrentPeriodEnd;
+        // The billing cycle anchor is unchanged during a plan change. Do not
+        // replace the stored period end with the proration line item's end,
+        // which can be the plan-change date.
         subscription.UpdatedAt = DateTime.UtcNow;
         var organization = await _db.Organizations
             .SingleAsync(o => o.OrganizationId == subscription.OrganizationId, cancellationToken);
@@ -710,7 +711,10 @@ public sealed class StripeService
         local.AutoRenew = stripeSubscription.CancelAtPeriodEnd ? (sbyte)0 : (sbyte)1;
         var currentPeriodEnd = stripeSubscription.Items?.Data?
             .FirstOrDefault()?.CurrentPeriodEnd;
-        if (currentPeriodEnd.HasValue)
+        // A proration item may end on the plan-change date. Never shorten
+        // the existing subscription period because of that intermediate end.
+        if (currentPeriodEnd.HasValue &&
+            (!local.CurrentPeriodEnd.HasValue || currentPeriodEnd.Value > local.CurrentPeriodEnd.Value))
             local.CurrentPeriodEnd = currentPeriodEnd.Value;
         local.UpdatedAt = DateTime.UtcNow;
 
