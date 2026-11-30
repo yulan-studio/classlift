@@ -11,7 +11,7 @@
     {
         <form id="cancel-plan-form" asp-action="RequestCancellation" method="post" class="mt-2">
             @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-outline-danger btn-sm"
+            <button type="button" class="btn btn-outline-danger btn-sm"
                     disabled="@(Model.HasActiveAddOns ? "disabled" : null)"
                     title="@(Model.HasActiveAddOns ? "Cancel all active add-ons at period end first." : null)"
                     data-bs-toggle="modal"

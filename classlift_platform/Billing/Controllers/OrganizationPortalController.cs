@@ -41,6 +41,12 @@ public sealed class OrganizationPortalController : Controller
         {
             TempData["Error"] = "Stripe could not schedule the cancellation. Please try again or contact support.";
         }
+        catch (InvalidOperationException ex)
+        {
+            // Business validation failures should return to the billing page
+            // with a readable message instead of becoming an error page.
+            TempData["Error"] = ex.Message;
+        }
         return RedirectToAction(nameof(Index));
     }
 
@@ -349,6 +355,7 @@ public sealed class OrganizationPortalController : Controller
             AddOnInvoices = addOnInvoices,
             CurrentSubscription = subscription,
             HasActiveAddOns = hasActiveAddOns,
+            HasStripePlanSubscription = !string.IsNullOrWhiteSpace(subscription?.StripeSubscriptionId),
             AddOns = addOns
                 .Where(item => item.IsEligible || activeAddOnSubscriptions.ContainsKey(item.AddOn.AddOnId))
                 .Select(item => new OrganizationAddOnViewModel
