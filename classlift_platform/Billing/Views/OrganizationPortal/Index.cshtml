@@ -47,14 +47,13 @@
 @if (Model.CurrentSubscription?.CancelAtPeriodEnd == true)
 {
     <div class="alert alert-warning">
-        Current plan is scheduled for cancellation at period end.
+        Current plan is scheduled for cancellation at period end@(Model.CurrentSubscription?.CurrentPeriodEnd is DateTime periodEnd ? $" ({periodEnd.ToLocalTime():yyyy-MM-dd})" : "").
     </div>
 }
 
 <div class="row g-3 mb-4">
     <div class="col-md-4"><div class="card card-body"><small class="text-muted">Plan</small><div class="d-flex align-items-center gap-2"><strong>@(Model.CurrentSubscription?.Plan?.PlanName ?? "No active plan")</strong><span class="badge @(Model.Organization.IsActive == true ? "bg-success" : "bg-secondary")">@(Model.Organization.IsActive == true ? "Active" : "Inactive")</span></div>@if (Model.CurrentSubscription?.CancelAtPeriodEnd == true) {<small class="text-warning">Cancellation scheduled</small>}</div></div>
     <div class="col-md-4"><div class="card card-body"><small class="text-muted">Unpaid invoices</small><strong>@Model.Invoices.Count(i => i.TotalAmount > 0 && i.InvoiceStatus != "Paid" && i.InvoiceStatus != "Cancelled")</strong></div></div>
-    <div class="col-md-4"><div class="card card-body"><small class="text-muted">Successful payments</small><strong>@Model.SuccessfulPayments.ToString("C")</strong></div></div>
 </div>
 
 <div class="card">
