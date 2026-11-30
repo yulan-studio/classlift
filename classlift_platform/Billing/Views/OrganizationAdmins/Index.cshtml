@@ -2,6 +2,7 @@
 @{
     ViewData["Title"] = "Organization Administrators";
 }
+<div class="container mt-4">
 <h1>Organization Administrators</h1>
 <p class="text-muted">Create and control billing access for organization administrators.</p>
 
@@ -26,4 +27,5 @@
         <tr><td>@administrator.Email</td><td>@administrator.OrganizationName</td><td>@(administrator.IsActive ? "Active" : "Disabled")</td><td>@administrator.CreatedAt.ToString("yyyy-MM-dd")</td><td><form asp-action="Toggle" asp-route-id="@administrator.BindingId" method="post"><button class="btn btn-sm @(administrator.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">@(administrator.IsActive ? "Disable" : "Enable")</button></form></td></tr>
     }
     </tbody></table></div>
+</div>
 </div>

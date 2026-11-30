@@ -21,6 +21,13 @@ body {
   margin-bottom: 60px;
 }
 
+.app-content {
+  width: 100%;
+  max-width: 1320px;
+  margin-right: auto;
+  margin-left: auto;
+}
+
 h1 {
   font-size: 1.75rem;
   line-height: 1.25;
@@ -42,6 +49,24 @@ h1 {
 .billing-nav .nav-link.show {
   color: #fff;
   background-color: rgba(255, 255, 255, 0.2);
+}
+
+.navbar .ms-auto .nav-link.btn {
+  color: rgba(255, 255, 255, 0.92);
+  border-radius: 0.375rem;
+  padding-inline: 0.8rem;
+  text-decoration: none;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.navbar .ms-auto .nav-link.btn:hover,
+.navbar .ms-auto .nav-link.btn:focus {
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.2);
+}
+
+.footer {
+  text-align: left;
 }
 
 .billing-nav .dropdown-menu {
