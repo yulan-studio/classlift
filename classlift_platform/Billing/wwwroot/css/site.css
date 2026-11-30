@@ -23,14 +23,38 @@ body {
 
 .app-content {
   width: 100%;
-  max-width: 1320px;
   margin-right: auto;
   margin-left: auto;
+}
+
+@media (min-width: 576px) {
+  .app-content { max-width: 540px; }
+}
+
+@media (min-width: 768px) {
+  .app-content { max-width: 720px; }
+}
+
+@media (min-width: 992px) {
+  .app-content { max-width: 960px; }
+}
+
+@media (min-width: 1200px) {
+  .app-content { max-width: 1140px; }
+}
+
+@media (min-width: 1400px) {
+  .app-content { max-width: 1320px; }
 }
 
 h1 {
   font-size: 1.75rem;
   line-height: 1.25;
+}
+
+.app-content h1,
+.app-content h2 {
+  margin-bottom: 1.25rem;
 }
 
 .billing-nav {
