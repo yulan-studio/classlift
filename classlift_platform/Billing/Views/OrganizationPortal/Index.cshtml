@@ -9,12 +9,13 @@
     </div>
     @if (Model.Organization.IsActive == true && Model.CurrentSubscription?.CancelAtPeriodEnd != true)
     {
-        <form asp-action="RequestCancellation" method="post" class="mt-2">
+        <form id="cancel-plan-form" asp-action="RequestCancellation" method="post" class="mt-2">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-outline-danger btn-sm"
                     disabled="@(Model.HasActiveAddOns ? "disabled" : null)"
                     title="@(Model.HasActiveAddOns ? "Cancel all active add-ons at period end first." : null)"
-                    onclick="return confirm('Cancel the Plan at the end of the current billing period? Add-ons will not be cancelled.');">
+                    data-bs-toggle="modal"
+                    data-bs-target="#cancel-plan-modal">
                 Cancel Plan at period end
             </button>
         </form>
@@ -23,6 +24,24 @@
             <small class="text-muted d-block mt-1">Cancel all active add-ons at period end first.</small>
         }
     }
+</div>
+
+<div class="modal fade" id="cancel-plan-modal" tabindex="-1" aria-labelledby="cancel-plan-modal-label" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2 class="modal-title h5" id="cancel-plan-modal-label">Confirm cancellation</h2>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                Cancel the plan at the end of the current billing period.
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="submit" form="cancel-plan-form" class="btn btn-danger">OK</button>
+            </div>
+        </div>
+    </div>
 </div>
 
 <div class="row g-3 mb-4">
