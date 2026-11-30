@@ -45,9 +45,14 @@ public sealed class OrganizationAddOnController : ControllerBase
 		var eligible = plan != null && await _context.PlanAddOnEligibilities.AnyAsync(e =>
             e.PlanId == plan.PlanId && e.AddOnId == addOn.AddOnId && e.IsEligible, cancellationToken);
 		//检查是否已有 Active activity-management；
-		var active = await _context.OrganizationAddOnSubscriptions.AnyAsync(s =>
+        var activeSubscription = await _context.OrganizationAddOnSubscriptions
+            .AsNoTracking()
+            .Where(s =>
             s.OrganizationId == organizationId && s.AddOnId == addOn.AddOnId &&
-            (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial), cancellationToken);
+            (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial))
+            .OrderByDescending(s => s.CreatedAt)
+            .Select(s => new { s.OrganizationAddOnSubscriptionId, s.CancelAtPeriodEnd })
+            .FirstOrDefaultAsync(cancellationToken);
 
         return Ok(new
         {
@@ -57,8 +62,10 @@ public sealed class OrganizationAddOnController : ControllerBase
             currency = addOn.Currency,
             planName = plan?.PlanName,
             eligible,
-            active,
-            canPurchase = eligible && !active
+            active = activeSubscription != null,
+            subscriptionId = activeSubscription?.OrganizationAddOnSubscriptionId,
+            cancelAtPeriodEnd = activeSubscription?.CancelAtPeriodEnd == true,
+            canPurchase = eligible && activeSubscription == null
         });
     }
 
