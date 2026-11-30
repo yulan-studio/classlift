@@ -184,6 +184,11 @@ public sealed class OrganizationPortalController : Controller
                             (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
                 .OrderByDescending(s => s.CreatedAt)
                 .FirstOrDefaultAsync(cancellationToken);
+            if (currentSubscription?.CancelAtPeriodEnd == true)
+            {
+                TempData["Error"] = "Plan changes are unavailable because cancellation has already been scheduled for the end of the current billing period.";
+                return RedirectToAction(nameof(Plan));
+            }
             if (currentSubscription != null && !string.IsNullOrWhiteSpace(currentSubscription.StripeSubscriptionId))
             {
                 // Existing Stripe subscription: update it in place so Stripe

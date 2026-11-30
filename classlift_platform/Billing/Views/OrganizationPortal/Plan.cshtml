@@ -21,6 +21,12 @@
 {
     <div class="alert alert-info">Current Plan: <strong>@Model.CurrentSubscription.Plan.PlanName</strong></div>
 }
+@if (Model.CurrentSubscription?.CancelAtPeriodEnd == true)
+{
+    <div class="alert alert-warning">
+        Plan changes are unavailable because cancellation has already been scheduled for the end of the current billing period.
+    </div>
+}
 @if (Model.PendingChange != null)
 {
     <div class="alert alert-warning">
@@ -52,7 +58,11 @@
                 Based on @billingCoachCount coach@(billingCoachCount == 1 ? "" : "es").
                 This is the estimated recurring monthly charge; the amount due today is calculated by Stripe using proration.
             </p>
-            @if (Model.PendingChange == null && Model.CurrentSubscription?.PlanId != plan.PlanId)
+            @if (Model.CurrentSubscription?.CancelAtPeriodEnd == true && Model.CurrentSubscription.PlanId != plan.PlanId)
+            {
+                <button class="btn btn-primary" type="button" disabled>Review and change plan</button>
+            }
+            else if (Model.PendingChange == null && Model.CurrentSubscription?.PlanId != plan.PlanId)
             {
                 <form asp-action="PlanCheckout" method="post">
                     @Html.AntiForgeryToken()
