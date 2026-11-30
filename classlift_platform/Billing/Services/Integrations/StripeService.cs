@@ -24,6 +24,75 @@ public sealed class StripeService
     { _db = db; _settings = settings.Value; _payments = payments; _invoices = invoices; }
 
     /// <summary>
+    /// Change Plan for an organization that already has a Stripe subscription.
+    ///
+    /// Important behavior:
+    /// - Do not create a second Stripe subscription.
+    /// - Update the existing recurring price in place.
+    /// - Keep the existing billing cycle anchor, so the period start/end dates
+    ///   remain aligned with the original subscription.
+    /// - always_invoice asks Stripe to create and attempt the proration invoice
+    ///   immediately. Stripe calculates the remaining-period charge or credit.
+    /// - Synchronize the local Plan after Stripe accepts the update.
+    ///
+    /// First-time purchases, and legacy records without StripeSubscriptionId,
+    /// intentionally continue through CreatePlanCheckoutSessionAsync instead.
+    /// </summary>
+    public async Task ChangePlanSubscriptionAsync(
+        OrganizationSubscription subscription,
+        int planId,
+        int coachCount,
+        CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
+            throw new InvalidOperationException("The Plan does not have a Stripe Subscription ID.");
+
+        var plan = await _db.Subscriptionplans
+            .SingleOrDefaultAsync(p => p.PlanId == planId && p.IsActive, cancellationToken);
+        if (plan == null) throw new InvalidOperationException("The selected plan is not available.");
+
+        StripeConfiguration.ApiKey = _settings.SecretKey;
+        var stripeSubscriptions = new SubscriptionService();
+        var stripeSubscription = await stripeSubscriptions.GetAsync(
+            subscription.StripeSubscriptionId,
+            cancellationToken: cancellationToken);
+        var item = stripeSubscription.Items?.Data?.FirstOrDefault();
+        if (item == null) throw new InvalidOperationException("The Stripe Plan subscription has no line item.");
+
+        var price = await new PriceService().CreateAsync(new PriceCreateOptions
+        {
+            Currency = "cad",
+            UnitAmount = checked((long)Math.Round(plan.PricePerCoach * coachCount * 100m, 0)),
+            ProductData = new PriceProductDataOptions { Name = plan.PlanName },
+            Recurring = new PriceRecurringOptions { Interval = "month" }
+        }, cancellationToken: cancellationToken);
+
+        var updated = await stripeSubscriptions.UpdateAsync(
+            subscription.StripeSubscriptionId,
+            new SubscriptionUpdateOptions
+            {
+                Items = new List<SubscriptionItemOptions>
+                {
+                    new() { Id = item.Id, Price = price.Id, Quantity = 1 }
+                },
+                ProrationBehavior = "always_invoice",
+                BillingCycleAnchor = SubscriptionBillingCycleAnchor.Unchanged
+            },
+            cancellationToken: cancellationToken);
+
+        subscription.PlanId = planId;
+        subscription.MonthlyPricePerCoach = plan.PricePerCoach;
+        subscription.CurrentPeriodEnd = updated.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd
+            ?? subscription.CurrentPeriodEnd;
+        subscription.UpdatedAt = DateTime.UtcNow;
+        var organization = await _db.Organizations
+            .SingleAsync(o => o.OrganizationId == subscription.OrganizationId, cancellationToken);
+        organization.CurrentPlanId = planId;
+        organization.UpdatedAt = DateTime.UtcNow;
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
     /// 创建 Plan 的 Stripe Subscription Checkout Session。
     ///
     /// 用途：机构第一次购买 Plan，或更换到新的 Plan 时使用。

@@ -179,6 +179,26 @@ public sealed class OrganizationPortalController : Controller
         if (organizationId == null) return Forbid();
         try
         {
+            var currentSubscription = await _context.OrganizationSubscriptions
+                .Where(s => s.OrganizationId == organizationId &&
+                            (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
+                .OrderByDescending(s => s.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+            if (currentSubscription != null && !string.IsNullOrWhiteSpace(currentSubscription.StripeSubscriptionId))
+            {
+                // Existing Stripe subscription: update it in place so Stripe
+                // preserves the billing cycle and calculates proration.
+                // This path must not create a second subscription.
+                var coachCount = Math.Max(1, await _invoices.GetCoachCountAsync(organizationId.Value));
+                await _stripe.ChangePlanSubscriptionAsync(
+                    currentSubscription, planId, coachCount, cancellationToken);
+                TempData["Success"] = "Plan changed successfully. Stripe applied the prorated adjustment.";
+                return RedirectToAction(nameof(Plan));
+            }
+
+            // Initial purchase or legacy local subscription without a Stripe
+            // ID: use the original Checkout flow. The subscription is created
+            // and the local record is finalized by Stripe webhooks.
             var url = await _stripe.CreatePlanCheckoutSessionAsync(
                 organizationId.Value,
                 planId,
