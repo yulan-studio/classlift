@@ -51,12 +51,6 @@
     </div>
 }
 
-<style>
-    @@media (min-width: 768px) {
-        .plan-summary-column { flex: 0 0 30%; max-width: 30%; }
-        .unpaid-summary-column { flex: 0 0 70%; max-width: 70%; }
-    }
-</style>
 <div class="row g-3 mb-4 align-items-stretch">
     <div class="col-12 plan-summary-column"><div class="card card-body h-100"><small class="text-muted">Plan</small><div class="d-flex align-items-center gap-2"><strong>@(Model.CurrentSubscription?.Plan?.PlanName ?? "No active plan")</strong><span class="badge @(Model.Organization.IsActive == true ? "bg-success" : "bg-secondary")">@(Model.Organization.IsActive == true ? "Active" : "Inactive")</span></div>@if (Model.CurrentSubscription?.CancelAtPeriodEnd == true) {<small class="text-warning">Cancellation scheduled</small>}</div></div>
     <div class="col-12 unpaid-summary-column"><div class="card card-body h-100"><small class="text-muted">Unpaid invoices</small><strong>@Model.Invoices.Count(i => i.TotalAmount > 0 && i.InvoiceStatus != "Paid" && i.InvoiceStatus != "Cancelled")</strong></div></div>

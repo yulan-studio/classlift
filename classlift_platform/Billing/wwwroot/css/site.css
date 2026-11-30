@@ -21,6 +21,35 @@ body {
   margin-bottom: 60px;
 }
 
+.login-page {
+  min-height: calc(100vh - 11rem);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+}
+
+.login-card {
+  width: min(100%, 28rem);
+  border: 0;
+  border-radius: 0.75rem;
+  box-shadow: 0 0.75rem 2rem rgba(33, 37, 41, 0.12);
+}
+
+.login-card .form-control,
+.login-card .btn-primary {
+  min-height: 2.85rem;
+}
+
+.login-card .btn-primary {
+  font-weight: 600;
+}
+
+@media (min-width: 768px) {
+  .plan-summary-column { flex: 0 0 30%; max-width: 30%; }
+  .unpaid-summary-column { flex: 0 0 70%; max-width: 70%; }
+}
+
 .app-content {
   width: 100%;
   margin-right: auto;
