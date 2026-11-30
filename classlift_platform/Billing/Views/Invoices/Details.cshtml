@@ -47,29 +47,6 @@
     </div>
 
     <div class="mt-3">
-        @if (Model.InvoiceStatus == "Pending" || Model.InvoiceStatus == "Overdue")
-        {
-            <form asp-controller="Invoices"
-                  asp-action="MarkPaid"
-                  asp-route-id="@Model.InvoiceId"
-                  method="post"
-                  class="d-inline">
-                <button type="submit" class="btn btn-success">
-                    Mark as Paid
-                </button>
-            </form>
-
-            <form asp-controller="Invoices"
-                  asp-action="Cancel"
-                  asp-route-id="@Model.InvoiceId"
-                  method="post"
-                  class="d-inline">
-                <button type="submit" class="btn btn-danger">
-                    Cancel Invoice
-                </button>
-            </form>
-        }
-
         <a class="btn btn-secondary" asp-controller="Invoices" asp-action="Index">
             Back to Invoices
         </a>

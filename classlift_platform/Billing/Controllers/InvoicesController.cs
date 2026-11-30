@@ -1,5 +1,4 @@
 ﻿using Billing.Data;
-using Billing.Services.Billing;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,14 +8,9 @@ namespace Billing.Controllers
     public class InvoicesController : Controller
     {
         private readonly BillingDbContext _context;
-        private readonly PaymentService _paymentService;
-
-        public InvoicesController(
-                BillingDbContext context,
-                PaymentService paymentService)
+        public InvoicesController(BillingDbContext context)
         {
             _context = context;
-            _paymentService = paymentService;
         }
 
         [HttpGet("")]
@@ -48,45 +42,5 @@ namespace Billing.Controllers
             return View(invoice);
         }
 
-        [HttpPost("MarkPaid/{id:int}")]
-        public async Task<IActionResult> MarkPaid(int id)
-        {
-            var invoice = await _context.Invoices
-                .FirstOrDefaultAsync(i => i.InvoiceId == id);
-
-            if (invoice == null)
-                return NotFound();
-
-            await _paymentService.RecordPaymentAsync(
-                invoice.InvoiceId,
-                "Manual",
-                $"MANUAL-{DateTime.UtcNow:yyyyMMddHHmmss}",
-                invoice.TotalAmount,
-                "CAD",
-                "Manual admin payment"
-            );
-
-            TempData["Success"] = "Payment recorded and invoice marked as paid.";
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
-
-        [HttpPost("Cancel/{id:int}")]
-        public async Task<IActionResult> Cancel(int id)
-        {
-            var invoice = await _context.Invoices
-                .FirstOrDefaultAsync(i => i.InvoiceId == id);
-
-            if (invoice == null)
-                return NotFound();
-
-            invoice.InvoiceStatus = "Cancelled";
-
-            await _context.SaveChangesAsync();
-
-            TempData["Success"] = "Invoice cancelled.";
-
-            return RedirectToAction(nameof(Details), new { id });
-        }
     }
 }
