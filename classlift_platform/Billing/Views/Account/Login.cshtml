@@ -1,10 +1,38 @@
-﻿<form method="post">
-    <h2>Login</h2>
+@{
+    ViewData["Title"] = "Account Login";
+}
 
-    <input name="email" placeholder="Email" />
-    <input name="password" type="password" placeholder="Password" />
+<style>
+    .login-page { min-height: calc(100vh - 11rem); display: flex; align-items: center; justify-content: center; padding: 2rem 1rem; }
+    .login-card { width: min(100%, 28rem); border: 0; border-radius: 0.75rem; box-shadow: 0 0.75rem 2rem rgba(33, 37, 41, 0.12); }
+    .login-card .form-control, .login-card .btn-primary { min-height: 2.85rem; }
+    .login-card .btn-primary { font-weight: 600; }
+</style>
 
-    <button type="submit">Login</button>
+<main class="login-page">
+    <section class="card login-card" aria-labelledby="login-heading">
+        <div class="card-body p-4 p-md-5">
+            <div class="text-center mb-4">
+                <h1 id="login-heading" class="h3 mb-2">Welcome back</h1>
+                <p class="text-muted mb-0">Sign in to your ClassLift account</p>
+            </div>
 
-    <p style="color:red">@ViewBag.Error</p>
-</form>
+            @if (!string.IsNullOrWhiteSpace(ViewBag.Error as string))
+            {
+                <div class="alert alert-danger" role="alert">@ViewBag.Error</div>
+            }
+
+            <form method="post">
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email</label>
+                    <input id="email" name="email" type="email" class="form-control" autocomplete="username" required autofocus />
+                </div>
+                <div class="mb-4">
+                    <label for="password" class="form-label">Password</label>
+                    <input id="password" name="password" type="password" class="form-control" autocomplete="current-password" required />
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Log in</button>
+            </form>
+        </div>
+    </section>
+</main>
