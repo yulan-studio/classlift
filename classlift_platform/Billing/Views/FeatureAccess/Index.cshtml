@@ -52,7 +52,7 @@
                 <tr>
                     <td>@feature.FeatureName</td>
                     <td><code>@feature.FeatureKey</code></td>
-                    <td>@(feature.IsOrganizationConfigurable ? "Organization configurable" : "Always included")</td>
+                    <td>@if (feature.IsOrganizationConfigurable) { <span class="fs-5" role="img" aria-label="Organization configurable" title="Organization configurable">⚙</span> }</td>
                     <td><span class="badge @(feature.IsEnabled ? "bg-success" : "bg-warning text-dark")">@(feature.IsEnabled ? "Enabled" : "Disabled by organization")</span></td>
                 </tr>
             }
