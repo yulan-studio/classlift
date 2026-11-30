@@ -68,6 +68,20 @@ h1 {
   text-transform: uppercase;
 }
 
+.login-brand-bar {
+  background-color: #fff;
+  border-bottom: 1px solid #dee2e6;
+  box-shadow: 0 0.125rem 0.35rem rgba(33, 37, 41, 0.06);
+  padding: 0.7rem 0;
+}
+
+.login-brand-bar .navbar-brand {
+  color: #212529;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+}
+
 @media (max-width: 991.98px) {
   .billing-nav {
     gap: 0;
