@@ -1,9 +1,13 @@
 using Microsoft.EntityFrameworkCore.Migrations;
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Billing.Data;
 
 #nullable disable
 
 namespace Billing.Migrations;
 
+[DbContext(typeof(BillingDbContext))]
+[Migration("20261129120000_AddFeatures14And15ToPlans")]
 public partial class AddFeatures14And15ToPlans : Migration
 {
     protected override void Up(MigrationBuilder migrationBuilder)
