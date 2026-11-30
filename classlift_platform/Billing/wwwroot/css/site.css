@@ -69,14 +69,14 @@ h1 {
 }
 
 .login-brand-bar {
-  background-color: #fff;
-  border-bottom: 1px solid #dee2e6;
-  box-shadow: 0 0.125rem 0.35rem rgba(33, 37, 41, 0.06);
+  background-color: #343a40;
+  border-bottom: 1px solid #212529;
+  box-shadow: 0 0.125rem 0.35rem rgba(33, 37, 41, 0.18);
   padding: 0.7rem 0;
 }
 
 .login-brand-bar .navbar-brand {
-  color: #212529;
+  color: #fff;
   font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: 0.01em;
