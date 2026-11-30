@@ -26,6 +26,6 @@
 <table class="table table-bordered table-striped"><thead><tr><th>Add-on</th><th>Description</th><th>Price</th><th>Status</th></tr></thead><tbody>
 @foreach (var addOn in Model.EligibleAddOns)
 {
-    <tr><td>@addOn.AddOnName</td><td>@(string.IsNullOrWhiteSpace(addOn.Description) ? "-" : addOn.Description)</td><td>@addOn.MonthlyPrice.ToString("C") / month</td><td>@if (addOn.Status == "Active") { <span class="fs-5 text-success" role="img" aria-label="Active" title="Active">●</span> } else { @addOn.Status }</td></tr>
+    <tr><td>@addOn.AddOnName</td><td>@(string.IsNullOrWhiteSpace(addOn.Description) ? "-" : addOn.Description)</td><td>@addOn.MonthlyPrice.ToString("C") / month</td><td>@if (addOn.Status == "Active") { <span class="fs-5 text-success" role="img" aria-label="Active" title="Active">✓</span> } else { <span class="fs-5 text-secondary" role="img" aria-label="Inactive" title="Inactive">—</span> }</td></tr>
 }
 </tbody></table>
