@@ -134,7 +134,6 @@ builder.Services.AddDbContext<BillingDbContext>(options =>
 //builder.Services.AddRazorPages();
 
 builder.Services.AddScoped<InvoiceService>();
-builder.Services.AddScoped<BillingRunService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<StripeService>();
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
