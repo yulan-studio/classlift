@@ -53,6 +53,16 @@ public class OrganizationService
         if (subscription.CancelAtPeriodEnd)
             throw new InvalidOperationException("The Plan is already scheduled for cancellation.");
 
+        var hasActiveAddOns = await _context.OrganizationAddOnSubscriptions
+            .AnyAsync(s => s.OrganizationId == organizationId &&
+                           (s.Status == AddOnStatus.Active ||
+                            s.Status == AddOnStatus.Trial ||
+                            s.Status == AddOnStatus.Grace ||
+                            s.Status == AddOnStatus.PastDue) &&
+                           !s.CancelAtPeriodEnd, cancellationToken);
+        if (hasActiveAddOns)
+            throw new InvalidOperationException("Cancel all active add-ons at period end before cancelling the Plan.");
+
         var alreadyRequested = await _context.SubscriptionCancellationRequestItems
             .AnyAsync(i => i.Scope == "Plan" &&
                            i.OrganizationSubscriptionId == subscription.OrganizationSubscriptionId &&

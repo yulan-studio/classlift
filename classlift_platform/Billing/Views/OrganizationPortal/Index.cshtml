@@ -12,10 +12,16 @@
         <form asp-action="RequestCancellation" method="post" class="mt-2">
             @Html.AntiForgeryToken()
             <button type="submit" class="btn btn-outline-danger btn-sm"
+                    disabled="@(Model.HasActiveAddOns ? "disabled" : null)"
+                    title="@(Model.HasActiveAddOns ? "Cancel all active add-ons at period end first." : null)"
                     onclick="return confirm('Cancel the Plan at the end of the current billing period? Add-ons will not be cancelled.');">
                 Cancel Plan at period end
             </button>
         </form>
+        @if (Model.HasActiveAddOns)
+        {
+            <small class="text-muted d-block mt-1">Cancel all active add-ons at period end first.</small>
+        }
     }
 </div>
 

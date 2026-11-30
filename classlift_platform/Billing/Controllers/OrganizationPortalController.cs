@@ -331,6 +331,16 @@ public sealed class OrganizationPortalController : Controller
                         (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
             .ToDictionaryAsync(s => s.AddOnId, cancellationToken);
 
+        // A plan may be cancelled at period end only after every subscribed
+        // add-on is also cancelled at period end (or is no longer active).
+        var hasActiveAddOns = await _context.OrganizationAddOnSubscriptions
+            .AnyAsync(s => s.OrganizationId == organizationId &&
+                           (s.Status == AddOnStatus.Active ||
+                            s.Status == AddOnStatus.Trial ||
+                            s.Status == AddOnStatus.Grace ||
+                            s.Status == AddOnStatus.PastDue) &&
+                           !s.CancelAtPeriodEnd, cancellationToken);
+
         return View(new OrganizationPortalViewModel
         {
             Organization = organization,
@@ -338,6 +348,7 @@ public sealed class OrganizationPortalController : Controller
             Payments = payments,
             AddOnInvoices = addOnInvoices,
             CurrentSubscription = subscription,
+            HasActiveAddOns = hasActiveAddOns,
             AddOns = addOns
                 .Where(item => item.IsEligible || activeAddOnSubscriptions.ContainsKey(item.AddOn.AddOnId))
                 .Select(item => new OrganizationAddOnViewModel
