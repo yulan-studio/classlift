@@ -161,7 +161,7 @@ else
                               method="post">
                             @Html.AntiForgeryToken()
                             <button type="submit" class="btn btn-sm btn-warning"
-                                    onclick="return confirm('Request immediate Stripe cancellation for this Add-on?');">
+                                    onclick="return confirm('This Add-on will be cancelled at the end of the current billing period. Continue?');">
                                 Cancel Add-on
                             </button>
                         </form>

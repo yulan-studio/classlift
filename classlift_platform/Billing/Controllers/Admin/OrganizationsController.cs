@@ -52,15 +52,10 @@ namespace Billing.Controllers
         {
             try
             {
-                // 这是后台立即取消入口。API 只发起 Stripe 取消请求，
-                // 本地 Add-on 状态要等 Stripe Webhook 确认后才会变成 Cancelled。
-                await _organizationService.RequestImmediateAddOnCancellationAsync(
-                    organizationId,
-                    subscriptionId,
-                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
-                    reason,
-                    cancellationToken);
-                TempData["Success"] = "Stripe Add-on cancellation requested. The local status will change after Stripe confirms the cancellation.";
+                // ClassLift 管理员与机构管理员使用相同的周期结束取消规则。
+                await _organizationService.RequestOrganizationAddOnCancellationAsync(
+                    organizationId, subscriptionId, cancellationToken);
+                TempData["Success"] = "This Add-on will be cancelled at the end of the current billing period.";
             }
             catch (InvalidOperationException ex)
             {
