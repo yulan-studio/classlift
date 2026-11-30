@@ -25,23 +25,6 @@ namespace Billing.Controllers
             _organizationService = organizationService;
         }
 
-        [HttpPost("Cancel/{id:int}")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Cancel(int id)
-        {
-            try
-            {
-                await _organizationService.CancelOrganizationAsync(id);
-                TempData["Success"] = "Immediate Stripe cancellation requested. The organization will be deactivated after Stripe confirms the cancellation.";
-                return RedirectToAction(nameof(Details), new { id });
-            }
-            catch (InvalidOperationException ex)
-            {
-                TempData["Error"] = ex.Message;
-                return RedirectToAction(nameof(Index));
-            }
-        }
-
         [HttpPost("CancelAddOn/{organizationId:int}/{subscriptionId:int}")]
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> CancelAddOn(
@@ -74,13 +57,10 @@ namespace Billing.Controllers
         {
             try
             {
-                // 这里只发起 Stripe Plan 取消请求；本地状态等待 Stripe Webhook 确认。
-                await _organizationService.RequestManualPlanCancellationAsync(
-                    organizationId,
-                    User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value,
-                    reason,
-                    cancellationToken);
-                TempData["Success"] = "Stripe Plan cancellation requested. The local organization status will change after Stripe confirms the cancellation.";
+                // ClassLift 管理员与机构管理员使用相同的周期结束取消规则。
+                await _organizationService.RequestOrganizationCancellationAsync(
+                    organizationId, cancellationToken);
+                TempData["Success"] = "Plan cancellation scheduled for the end of the current billing period. Add-ons are managed separately.";
             }
             catch (InvalidOperationException ex)
             {
