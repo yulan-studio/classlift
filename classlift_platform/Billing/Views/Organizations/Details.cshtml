@@ -30,21 +30,28 @@
     </div>
 
     <div class="tab-pane fade" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
-        <div class="row g-3 mb-4">
-            <div class="col-md-6"><div class="card card-body"><small class="text-muted">Current Plan</small><strong>@(Model.Organization.CurrentPlan?.PlanName ?? "No active plan")</strong></div></div>
-            <div class="col-md-6"><div class="card card-body"><small class="text-muted">Coaches</small><strong>@Model.CoachCount</strong></div></div>
-        </div>
-        <table class="table table-bordered"><thead><tr><th>Plan</th><th>Period</th><th>Instructors</th><th>Price / Instructor</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead><tbody>
-        @foreach (var invoice in Model.Invoices.Take(10))
-        { <tr><td>@invoice.Plan?.PlanName</td><td>@invoice.BillingPeriodStart.ToString("yyyy-MM-dd") – @invoice.BillingPeriodEnd.ToString("yyyy-MM-dd")</td><td>@invoice.CoachCount</td><td>@invoice.PricePerCoach.ToString("C")</td><td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td><td>@invoice.TotalAmount.ToString("C")</td><td><span class="badge bg-light text-dark">@invoice.InvoiceStatus</span></td></tr> }
-        </tbody></table>
-        @if (Model.Organization.IsActive == true)
+        @{ var currentSubscription = Model.Subscriptions.FirstOrDefault(s => s.Status == "Active" || s.Status == "Trial" || s.Status == "PastDue"); }
+        @if (currentSubscription?.CancelAtPeriodEnd == true)
         {
-            <form asp-controller="Organizations" asp-action="CancelPlan" asp-route-organizationId="@Model.Organization.OrganizationId" method="post" class="mt-4">
-                @Html.AntiForgeryToken()
-                <button type="submit" class="btn btn-outline-danger" onclick="return confirm('This Plan will be cancelled at the end of the current billing period. Continue?');">Cancel Plan at period end</button>
-            </form>
+            <div class="alert alert-warning">Current plan is scheduled for cancellation at period end@(currentSubscription.CurrentPeriodEnd is DateTime periodEnd ? $" ({periodEnd.ToLocalTime():yyyy-MM-dd})" : "").</div>
         }
+        <div class="row g-3 mb-4 align-items-stretch">
+            <div class="col-md-4"><div class="card card-body h-100"><small class="text-muted">Plan</small><div class="d-flex align-items-center gap-2"><strong>@(currentSubscription?.Plan?.PlanName ?? Model.Organization.CurrentPlan?.PlanName ?? "No active plan")</strong><span class="badge @(Model.Organization.IsActive == true ? "bg-success" : "bg-secondary")">@(Model.Organization.IsActive == true ? "Active" : "Inactive")</span></div>@if (currentSubscription?.CancelAtPeriodEnd == true) {<small class="text-warning">Cancellation scheduled</small>}</div></div>
+            <div class="col-md-8"><div class="card card-body h-100"><small class="text-muted">Unpaid invoices</small><strong>@Model.Invoices.Count(i => i.TotalAmount > 0 && i.InvoiceStatus != "Paid" && i.InvoiceStatus != "Cancelled")</strong></div></div>
+        </div>
+        <div class="card"><div class="card-header"><h2 class="h5 mb-0">Plan invoices</h2></div><div class="table-responsive">
+            <table class="table table-hover mb-0"><thead><tr><th>Plan</th><th>Period</th><th>Instructors</th><th>Price / Instructor</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead><tbody>
+            @foreach (var invoice in Model.Invoices.Take(10))
+            { <tr><td>@invoice.Plan?.PlanName</td><td>@invoice.BillingPeriodStart.ToString("yyyy-MM-dd") – @invoice.BillingPeriodEnd.ToString("yyyy-MM-dd")</td><td>@invoice.CoachCount</td><td>@invoice.PricePerCoach.ToString("C")</td><td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td><td>@invoice.TotalAmount.ToString("C")</td><td><span class="badge bg-light text-dark">@invoice.InvoiceStatus</span></td></tr> }
+            </tbody></table>
+            @if (Model.Organization.IsActive == true)
+            {
+                <div class="p-3 border-top"><form asp-controller="Organizations" asp-action="CancelPlan" asp-route-organizationId="@Model.Organization.OrganizationId" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-outline-danger" onclick="return confirm('This Plan will be cancelled at the end of the current billing period. Continue?');">Cancel Plan at period end</button>
+                </form></div>
+            }
+        </div></div>
     </div>
 
     <div class="tab-pane fade" id="addons-panel" role="tabpanel" aria-labelledby="addons-tab">
