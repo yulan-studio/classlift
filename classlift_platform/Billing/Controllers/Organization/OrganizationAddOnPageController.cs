@@ -22,6 +22,6 @@ public sealed class OrganizationAddOnPageController : Controller
                 a => a.UserId == userId && a.IsActive, cancellationToken))
             return Forbid();
 
-        return View();
+        return View("~/Views/Organization/AddOns/ActivityManagement.cshtml");
     }
 }
