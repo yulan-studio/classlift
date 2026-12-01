@@ -32,17 +32,6 @@
         </form>
     }
 
-    @if (Model.Organization.IsActive == true)
-    {
-        <form asp-controller="Organizations" asp-action="Cancel"
-              asp-route-id="@Model.Organization.OrganizationId" method="post" class="d-inline">
-            <button type="submit" class="btn btn-warning"
-                    onclick="return confirm('Cancel this organization and all of its subscriptions?');">
-                Cancel Organization
-            </button>
-        </form>
-    }
-
     @if (Model.Organization.IsActive == false)
     {
         <form asp-controller="Organizations" asp-action="Delete"
