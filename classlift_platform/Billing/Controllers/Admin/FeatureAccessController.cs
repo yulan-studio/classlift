@@ -155,18 +155,5 @@ namespace Billing.Controllers
             return View("~/Views/FeatureAccess/Index.cshtml", model);
         }
 
-        [HttpGet("Organization/{organizationId:int}")]
-        public async Task<IActionResult> OrganizationFeatureAccess(int organizationId)
-        {
-            var result = await Index(organizationId);
-            if (result is ViewResult viewResult)
-            {
-                ViewData["Title"] = "Organization Feature Access";
-                return View("~/Views/FeatureAccess/OrganizationFeatureAccess.cshtml", viewResult.Model);
-            }
-
-            return result;
-        }
-
     }
 }
