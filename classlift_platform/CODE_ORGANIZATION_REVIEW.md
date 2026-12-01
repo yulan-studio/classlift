@@ -64,7 +64,6 @@ Billing/
 | `PaymentsController` | ClassLift administrator payment management | Clear |
 | `BillingController` | Billing job or billing operation endpoints | Review whether this overlaps with `BillingRunsController` |
 | `BillingRunsController` | Billing run history and operations | Potential naming overlap with `BillingController` |
-| `DunningController` | Dunning and overdue invoice operations | Clear |
 | `SubscriptionEventsController` | Subscription event history | Clear |
 | `SubscriptionsController` | Subscription administration | Review overlap with `OrganizationPortalController` and `OrganizationsController` |
 

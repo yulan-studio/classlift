@@ -352,7 +352,6 @@ intended connection between subscription entitlements and protected MVC actions.
 | `FeatureAccessController` | Diagnostic entitlement-check endpoint. |
 | `BillingController` | Manual daily/monthly job execution UI. |
 | `BillingRunsController` | Latest 100 job-run records. |
-| `DunningController` | Direct manual dunning trigger. |
 | `PublicSignupController` | Anonymous JSON signup endpoint. |
 | `HomeController` | Basic home view. |
 | `AiTestController`, `TenantTestController` | Diagnostic/scaffold endpoints. |
@@ -403,7 +402,6 @@ intended connection between subscription entitlements and protected MVC actions.
 | `SubscriptionEventsController.Details(id)` | Event ID | Returns the event detail or 404. | Read only |
 | `BillingController.RunMonthlyJob()` POST | None | Runs monthly billing synchronously and redirects with success message. | Generates invoices and run record |
 | `BillingController.RunDailyJob()` POST | None | Runs trial activation/dunning synchronously and redirects. | Updates subscriptions/invoices/run record |
-| `DunningController.Run()` | None | Runs dunning synchronously and returns text. | Marks invoices overdue |
 
 ### 5.4 Public signup functions
 
