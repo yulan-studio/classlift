@@ -3,9 +3,7 @@
     ViewData["Title"] = "Change Plan";
 }
 <h1>Change Plan</h1>
-@await Html.PartialAsync("_OrganizationPlanContent", Model)
-@* The shared content above is the canonical Plan presentation. *@
-@if (false) { <p class="text-muted">Coach count: <strong>@Model.CoachCount</strong></p>
+<p class="text-muted">Coach count: <strong>@Model.CoachCount</strong></p>
 <div class="alert alert-info">
     <strong>About Plan changes</strong>
     <div class="small mt-1">

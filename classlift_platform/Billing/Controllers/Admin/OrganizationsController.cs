@@ -16,19 +16,16 @@ namespace Billing.Controllers
         private readonly TenantProvisioningService _tenantProvisioningService;
         private readonly OrganizationService _organizationService;
         private readonly FeatureAccessService _featureAccessService;
-        private readonly InvoiceService _invoices;
 
         public OrganizationsController(BillingDbContext context,
                                        TenantProvisioningService tenantProvisioningService,
                                        OrganizationService organizationService,
-                                       FeatureAccessService featureAccessService,
-                                       InvoiceService invoices)
+                                       FeatureAccessService featureAccessService)
         {
             _context = context;
             _tenantProvisioningService = tenantProvisioningService;
             _organizationService = organizationService;
             _featureAccessService = featureAccessService;
-            _invoices = invoices;
         }
 
         [HttpPost("CancelAddOn/{organizationId:int}/{subscriptionId:int}")]
@@ -273,14 +270,6 @@ namespace Billing.Controllers
                 .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureKey = p.Feature.FeatureKey, FeatureName = p.Feature.FeatureName })
                 .ToListAsync();
 
-            var currentPlanSubscription = await _context.OrganizationSubscriptions.Include(s => s.Plan)
-                .Where(s => s.OrganizationId == id &&
-                    (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
-                .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync();
-            var activePlans = await _context.Subscriptionplans.Where(p => p.IsActive)
-                .OrderBy(p => p.PricePerCoach).ToListAsync();
-            var coachCount = await _invoices.GetCoachCountAsync(id);
-
             var model = new OrganizationDetailsViewModel
             {
                 Organization = organization,
@@ -294,14 +283,6 @@ namespace Billing.Controllers
                 OrganizationAdmins = organizationAdmins
                 ,IncludedFeatures = includedFeatures
                 ,ExcludedFeatures = excludedFeatures
-                ,PlanModel = new OrganizationPlanViewModel
-                {
-                    Organization = organization,
-                    CurrentSubscription = currentPlanSubscription,
-                    Plans = activePlans,
-                    CoachCount = coachCount,
-                    PendingChange = null
-                }
             };
 
             return View(model);

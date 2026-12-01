@@ -32,10 +32,6 @@
     </div>
 
     <div class="tab-pane fade" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
-        @if (Model.PlanModel != null)
-        {
-            @await Html.PartialAsync("_OrganizationPlanContent", Model.PlanModel)
-        }
         <div class="d-flex align-items-center gap-2 mb-3">
             @if (Model.Organization.IsActive == true)
             {
