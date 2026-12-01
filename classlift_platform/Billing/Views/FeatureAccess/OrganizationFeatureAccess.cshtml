@@ -1,0 +1,55 @@
+@model Billing.ViewModels.FeatureAccessAdminViewModel
+
+@{
+    ViewData["Title"] = "Organization Feature Access";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <div>
+        <h2 class="mb-1">Organization Feature Access</h2>
+        <div class="text-muted">@Model.OrganizationName · @Model.PlanName</div>
+    </div>
+    <a class="btn btn-secondary" asp-controller="Organizations" asp-action="Details"
+       asp-route-id="@Model.SelectedOrganizationId">Back to Organization</a>
+</div>
+
+<table class="table table-bordered table-striped mb-4">
+    <thead><tr><th>Feature</th><th>Key</th><th>Configuration</th><th>Status</th></tr></thead>
+    <tbody>
+    @if (Model.IncludedFeatures.Count == 0)
+    {
+        <tr><td colspan="4" class="text-muted">No features are included in the current Plan.</td></tr>
+    }
+    @foreach (var feature in Model.IncludedFeatures)
+    {
+        <tr>
+            <td>@feature.FeatureName</td>
+            <td><code>@feature.FeatureKey</code></td>
+            <td>
+                @if (feature.IsOrganizationConfigurable)
+                { <span class="fs-5" role="img" aria-label="Organization configurable" title="Organization configurable">⚙</span> }
+            </td>
+            <td><span class="badge @(feature.IsEnabled ? "bg-success" : "bg-warning text-dark")">@(feature.IsEnabled ? "Enabled" : "Disabled by organization")</span></td>
+        </tr>
+    }
+    </tbody>
+</table>
+
+<table class="table table-bordered table-striped">
+    <thead><tr><th>Plan</th><th>Feature</th><th>Key</th><th>Status</th></tr></thead>
+    <tbody>
+    @if (Model.ExcludedFeatures.Count == 0)
+    {
+        <tr><td colspan="4" class="text-muted">All available features are included in the current Plan.</td></tr>
+    }
+    @foreach (var feature in Model.ExcludedFeatures)
+    {
+        <tr>
+            <td>@feature.PlanName</td>
+            <td>@feature.FeatureName</td>
+            <td><code>@feature.FeatureKey</code></td>
+            <td><span class="badge bg-secondary">Not included</span></td>
+        </tr>
+    }
+    </tbody>
+</table>

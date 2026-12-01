@@ -100,8 +100,8 @@
     <div class="tab-pane fade" id="feature-access-panel" role="tabpanel" aria-labelledby="feature-access-tab">
         <div class="card"><div class="card-body">
             <p class="mb-3">Review the features and add-ons available to this organization.</p>
-            <a class="btn btn-primary" asp-controller="FeatureAccess" asp-action="Index"
-               asp-route-organizationId="@Model.Organization.OrganizationId">Open Feature Access</a>
+            <a class="btn btn-primary" asp-controller="FeatureAccess" asp-action="OrganizationFeatureAccess"
+               asp-route-organizationId="@Model.Organization.OrganizationId">Open Organization Feature Access</a>
         </div></div>
     </div>
 
