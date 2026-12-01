@@ -48,6 +48,14 @@
                 <p class="text-muted small">Based on @(Model.CoachCount <= 0 ? "a minimum of 1 coach" : $"{Model.CoachCount} coach{(Model.CoachCount == 1 ? "" : "es")}"). See the information above for details about prorated charges.</p>
                 @if (Model.Organization.CurrentPlan?.PlanId == plan.PlanId)
                 { <span class="badge text-bg-success">Current Plan</span> }
+                else if (Model.PendingPlanChange == null && Model.Organization.CurrentPlan?.PlanId != plan.PlanId && Model.Organization.IsActive == true)
+                {
+                    <form asp-controller="Organizations" asp-action="ChangePlan" asp-route-organizationId="@Model.Organization.OrganizationId" method="post">
+                        @Html.AntiForgeryToken()
+                        <input type="hidden" name="planId" value="@plan.PlanId" />
+                        <button class="btn btn-primary" type="submit">Review and change plan</button>
+                    </form>
+                }
             </div></div></div>
         }
         </div>
