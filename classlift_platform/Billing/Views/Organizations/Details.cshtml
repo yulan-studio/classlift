@@ -13,6 +13,7 @@
     <li class="nav-item" role="presentation"><button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-panel" type="button" role="tab">Overview</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="organization-admins-tab" data-bs-toggle="tab" data-bs-target="#organization-admins-panel" type="button" role="tab">Organization Admins</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tenant-tab" data-bs-toggle="tab" data-bs-target="#tenant-panel" type="button" role="tab">Tenant Information</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="change-plan-tab" data-bs-toggle="tab" data-bs-target="#change-plan-panel" type="button" role="tab">Change Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="addons-tab" data-bs-toggle="tab" data-bs-target="#addons-panel" type="button" role="tab">Add-ons</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="feature-access-tab" data-bs-toggle="tab" data-bs-target="#feature-access-panel" type="button" role="tab">Feature Access</button></li>
@@ -31,7 +32,7 @@
         </div></div></div>
     </div>
 
-    <div class="tab-pane fade" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
+    <div class="tab-pane fade" id="change-plan-panel" role="tabpanel" aria-labelledby="change-plan-tab">
         @if (Model.Organization.CurrentPlan != null)
         { <div class="alert alert-info">Current Plan: <strong>@Model.Organization.CurrentPlan.PlanName</strong></div> }
         @if (Model.PendingPlanChange != null)
@@ -59,7 +60,10 @@
             </div></div></div>
         }
         </div>
-        <table class="table table-bordered mt-4"><thead><tr><th>Plan</th><th>Period</th><th>Instructors</th><th>Price / Instructor</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead><tbody>
+    </div>
+
+    <div class="tab-pane fade" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
+        <table class="table table-bordered"><thead><tr><th>Plan</th><th>Period</th><th>Instructors</th><th>Price / Instructor</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead><tbody>
         @foreach (var invoice in Model.Invoices.Take(10))
         { <tr><td>@invoice.Plan?.PlanName</td><td>@invoice.BillingPeriodStart.ToString("yyyy-MM-dd") – @invoice.BillingPeriodEnd.ToString("yyyy-MM-dd")</td><td>@invoice.CoachCount</td><td>@invoice.PricePerCoach.ToString("C")</td><td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td><td>@invoice.TotalAmount.ToString("C")</td><td><span class="badge bg-light text-dark">@invoice.InvoiceStatus</span></td></tr> }
         </tbody></table>
