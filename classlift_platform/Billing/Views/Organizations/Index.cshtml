@@ -5,91 +5,62 @@
 }
 
 <div class="container mt-4">
-    <h2>Organizations</h2>
-    <a class="btn btn-success mb-3" href="/Organizations/Create">Create Organization</a>
+    <div class="d-flex align-items-center justify-content-between mb-3">
+        <h2 class="mb-0">Organizations</h2>
+        <a class="btn btn-success" href="/Organizations/Create">Create Organization</a>
+    </div>
 
-    <h3 class="mt-3">Grace Period Expired</h3>
-    <p class="text-muted">
-        These organizations have overdue Stripe invoices whose 14-day Grace Period has ended.
-        No automatic cancellation is performed; review and cancel manually when appropriate.
-    </p>
+    <ul class="nav nav-tabs" id="organizationsTabs" role="tablist">
+        <li class="nav-item" role="presentation"><button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all-panel" type="button" role="tab">All Organizations</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="grace-tab" data-bs-toggle="tab" data-bs-target="#grace-panel" type="button" role="tab">Grace Period Expired</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="cancelled-tab" data-bs-toggle="tab" data-bs-target="#cancelled-panel" type="button" role="tab">Cancelled Registrations</button></li>
+    </ul>
 
-    @if (Model.GracePeriodExpiredOrganizations.Any())
-    {
-        <table class="table table-bordered table-warning">
-            <thead>
-                <tr>
-                    <th>Organization</th>
-                    <th>Plan</th>
-                    <th>Grace Period Ended</th>
-                    <th>Outstanding Amount</th>
-                    <th></th>
-                </tr>
-            </thead>
-            <tbody>
-            @foreach (var item in Model.GracePeriodExpiredOrganizations)
-            {
-                <tr>
-                    <td>@item.OrganizationName</td>
-                    <td>@item.PlanName</td>
-                    <td>@item.GracePeriodEndDate.ToLocalTime()</td>
-                    <td>@item.OutstandingAmount.ToString("C")</td>
-                    <td>
-                        <a class="btn btn-sm btn-warning" href="/Organizations/Details/@item.OrganizationId">
-                            Review / Cancel Plan
-                        </a>
-                    </td>
-                </tr>
-            }
-            </tbody>
-        </table>
-    }
-    else
-    {
-        <p class="text-muted">No organizations have exceeded the Grace Period.</p>
-    }
-
-    <table class="table table-bordered table-striped mt-3">
-        <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Current Plan</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-            @foreach (var org in Model.Organizations)
-            {
-                <tr>
-                    <td>@org.OrganizationName</td><td>@org.ContactName</td><td>@org.ContactEmail</td>
-                    <td>@org.CurrentPlan?.PlanName</td><td>@org.OrganizationSubscriptions.FirstOrDefault()?.Status</td>
-                    <td><a class="btn btn-sm btn-primary" href="/Organizations/Details/@org.OrganizationId">Details</a></td>
-                </tr>
-            }
-        </tbody>
-    </table>
-
-    <h3 class="mt-5">Cancelled Registrations</h3>
-    <p class="text-muted">Inactive organizations with cancelled subscriptions. Deletion permanently removes their tenant database and platform records.</p>
-
-    @if (Model.CancelledRegistrations.Any())
-    {
-        <form asp-controller="Organizations" asp-action="BulkDelete" method="post"
-              onsubmit="return confirm('Delete the selected organizations, tenant databases, subscriptions, invoices, payments, and events permanently?');">
-            @Html.AntiForgeryToken()
-            <table class="table table-bordered table-striped">
-                <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.cancelled-registration').forEach(x => x.checked = this.checked);" /></th><th>Name</th><th>Contact Email</th><th>Latest Subscription</th><th></th></tr></thead>
+    <div class="tab-content pt-4" id="organizationsTabContent">
+        <div class="tab-pane fade show active" id="all-panel" role="tabpanel" aria-labelledby="all-tab">
+            <div class="table-responsive"><table class="table table-bordered table-striped">
+                <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Current Plan</th><th>Status</th><th></th></tr></thead>
                 <tbody>
-                    @foreach (var org in Model.CancelledRegistrations)
-                    {
-                        <tr>
-                            <td><input class="cancelled-registration" type="checkbox" name="organizationIds" value="@org.OrganizationId" /></td>
-                            <td>@org.OrganizationName</td><td>@org.ContactEmail</td>
-                            <td>@org.OrganizationSubscriptions.FirstOrDefault()?.Status</td>
-                            <td><a class="btn btn-sm btn-outline-primary" href="/Organizations/Details/@org.OrganizationId">Details</a></td>
-                        </tr>
-                    }
+                @if (Model.Organizations.Count == 0)
+                { <tr><td colspan="6" class="text-muted">No organizations found.</td></tr> }
+                @foreach (var org in Model.Organizations)
+                {
+                    <tr><td>@org.OrganizationName</td><td>@org.ContactName</td><td>@org.ContactEmail</td><td>@org.CurrentPlan?.PlanName</td><td>@org.OrganizationSubscriptions.FirstOrDefault()?.Status</td><td><a class="btn btn-sm btn-primary" href="/Organizations/Details/@org.OrganizationId">Details</a></td></tr>
+                }
                 </tbody>
-            </table>
-            <button type="submit" class="btn btn-danger">Delete Selected</button>
-        </form>
-    }
-    else
-    {
-        <p>No cancelled registrations found.</p>
-    }
+            </table></div>
+        </div>
+
+        <div class="tab-pane fade" id="grace-panel" role="tabpanel" aria-labelledby="grace-tab">
+            <p class="text-muted">These organizations have overdue Stripe invoices whose 14-day Grace Period has ended. No automatic cancellation is performed; review and cancel manually when appropriate.</p>
+            @if (Model.GracePeriodExpiredOrganizations.Any())
+            {
+                <div class="table-responsive"><table class="table table-bordered table-warning">
+                    <thead><tr><th>Organization</th><th>Plan</th><th>Grace Period Ended</th><th>Outstanding Amount</th><th></th></tr></thead>
+                    <tbody>@foreach (var item in Model.GracePeriodExpiredOrganizations)
+                    { <tr><td>@item.OrganizationName</td><td>@item.PlanName</td><td>@item.GracePeriodEndDate.ToLocalTime()</td><td>@item.OutstandingAmount.ToString("C")</td><td><a class="btn btn-sm btn-warning" href="/Organizations/Details/@item.OrganizationId">Review / Cancel Plan</a></td></tr> }</tbody>
+                </table></div>
+            }
+            else
+            { <p class="text-muted">No organizations have exceeded the Grace Period.</p> }
+        </div>
+
+        <div class="tab-pane fade" id="cancelled-panel" role="tabpanel" aria-labelledby="cancelled-tab">
+            <p class="text-muted">Inactive organizations with cancelled subscriptions. Deletion permanently removes their tenant database and platform records.</p>
+            @if (Model.CancelledRegistrations.Any())
+            {
+                <form asp-controller="Organizations" asp-action="BulkDelete" method="post" onsubmit="return confirm('Delete the selected organizations, tenant databases, subscriptions, invoices, payments, and events permanently?');">
+                    @Html.AntiForgeryToken()
+                    <div class="table-responsive"><table class="table table-bordered table-striped">
+                        <thead><tr><th><input type="checkbox" onclick="document.querySelectorAll('.cancelled-registration').forEach(x => x.checked = this.checked);" /></th><th>Name</th><th>Contact Email</th><th>Latest Subscription</th><th></th></tr></thead>
+                        <tbody>@foreach (var org in Model.CancelledRegistrations)
+                        { <tr><td><input class="cancelled-registration" type="checkbox" name="organizationIds" value="@org.OrganizationId" /></td><td>@org.OrganizationName</td><td>@org.ContactEmail</td><td>@org.OrganizationSubscriptions.FirstOrDefault()?.Status</td><td><a class="btn btn-sm btn-outline-primary" href="/Organizations/Details/@org.OrganizationId">Details</a></td></tr> }</tbody>
+                    </table></div>
+                    <button type="submit" class="btn btn-danger">Delete Selected</button>
+                </form>
+            }
+            else
+            { <p class="text-muted">No cancelled registrations found.</p> }
+        </div>
+    </div>
 </div>
