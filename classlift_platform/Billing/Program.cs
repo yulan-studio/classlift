@@ -2,7 +2,6 @@ using Billing.Configuration;
 using Billing.Data;
 using Billing.Interfaces;
 using Billing.Services.Billing;
-using Billing.Services.Jobs;
 using Billing.Services.Notifications;
 using Billing.Services.Provisioning;
 using Billing.Services.Integrations;
@@ -144,8 +143,6 @@ builder.Services.AddScoped<InvoiceService>();
 builder.Services.AddScoped<PaymentService>();
 builder.Services.AddScoped<StripeService>();
 builder.Services.Configure<StripeSettings>(builder.Configuration.GetSection("Stripe"));
-builder.Services.AddScoped<DunningService>();
-builder.Services.AddScoped<DailyDunningJob>();
 builder.Services.AddScoped<OrganizationService>();
 //Register cache
 builder.Services.AddMemoryCache();
@@ -223,11 +220,6 @@ if (args.Contains("--migrate-platform", StringComparer.OrdinalIgnoreCase))
     return;
 }
 
-var jobOptions = new RecurringJobOptions
-{
-    TimeZone = TimeZoneInfo.FindSystemTimeZoneById("Eastern Standard Time")
-};
-
 using (var scope = app.Services.CreateScope())
 {
     var recurringJobManager =
@@ -237,14 +229,10 @@ using (var scope = app.Services.CreateScope())
     // 存储的 recurring job，避免它继续生成重复的本地 Plan Invoice。
     recurringJobManager.RemoveIfExists("monthly-billing");
 
-    recurringJobManager.AddOrUpdate<DailyDunningJob>(
-        "daily-dunning",
-        job => job.RunAsync(),
-        "0 2 * * *",
-        jobOptions);
-
-    // Trial 和正式 Plan 账单由 Stripe Subscription 管理；不再注册本地 DailyBillingJob。
+    // Trial 和正式 Plan 账单由 Stripe Subscription 管理；不再注册本地计费任务。
     recurringJobManager.RemoveIfExists("daily-billing");
+    // Dunning 已由 Stripe invoice webhook 和管理员流程取代；清理旧的定时任务。
+    recurringJobManager.RemoveIfExists("daily-dunning");
 
 }
 

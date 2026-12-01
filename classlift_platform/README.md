@@ -30,7 +30,7 @@ new tenant.
 |   |-- Data/              EF Core contexts and mappings
 |   |-- Models/            Billing and tenant domain models
 |   |-- Services/
-|   |   |-- Billing/       Invoicing, subscriptions, payments, dunning
+|   |   |-- Billing/       Invoicing, subscriptions, and payments
 |   |   |-- Jobs/          Hangfire recurring jobs
 |   |   |-- Notifications/ Email and notification services
 |   |   `-- Provisioning/  Tenant database and administrator setup
@@ -166,8 +166,7 @@ Hangfire registers these schedules in the Eastern time zone:
 
 | Job | Schedule | Purpose |
 |---|---:|---|
-| Daily dunning | Daily at 02:00 | Mark overdue invoices |
-| Daily billing | Daily at 02:30 | Clean up expired unverified signups, process expired trials, and run dunning |
+| Daily billing | Daily at 02:30 | Clean up expired unverified signups and process expired trials |
 | Monthly billing | First day at 02:00 | Generate recurring invoices |
 
 ## Verification

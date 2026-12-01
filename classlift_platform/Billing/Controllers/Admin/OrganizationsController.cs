@@ -150,7 +150,7 @@ namespace Billing.Controllers
                 .ToListAsync();
 
             // 只列出 Grace Period 已结束且仍有未付款金额的机构；
-            // DunningService 不会自动取消，这里提供给 ClassLift 管理员人工处理。
+            // 逾期订阅不会自动取消，这里提供给 ClassLift 管理员人工处理。
             var gracePeriodExpiredOrganizations = await _context.Invoices
                 .Where(i => i.InvoiceStatus == InvoiceStatus.Overdue &&
                             i.TotalAmount > 0 &&

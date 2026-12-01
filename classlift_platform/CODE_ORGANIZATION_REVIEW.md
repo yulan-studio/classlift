@@ -85,7 +85,6 @@ Billing/
 | `InvoiceService` | Local invoice creation and invoice-related operations | Appropriate boundary |
 | `PaymentService` | Local payment recording and payment rules | Appropriate boundary |
 | `BillingRunService` | Recurring billing runs | Appropriate boundary |
-| `DunningService` | Overdue payment handling | Appropriate boundary |
 | `FeatureAccessService` | Effective organization feature access | Appropriate boundary |
 | `PromotionService` | Promotion rules | Appropriate boundary |
 | `RefundService` | Refund operations | Appropriate boundary |

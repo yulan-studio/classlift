@@ -109,7 +109,6 @@ Hangfire dashboard are not enabled in the current pipeline.
 | `InvoiceService` | Same | Scoped | Trial activation and invoice generation |
 | `PaymentService` | Same | Scoped | Full-payment recording |
 | `SubscriptionService` | Same | Scoped | Plan transitions and audit events |
-| `DunningService` | Same | Scoped | Pending-to-overdue transition |
 | `FeatureAccessService` | Same | Scoped | Resolve and cache plan entitlements |
 | `BillingRunService` | Same | Scoped | Persist job execution state |
 | `IDatabaseProvisioner` | `RailwayDatabaseService` | Scoped | Create/drop MySQL databases |
@@ -245,11 +244,6 @@ cancels the latest active subscription, creates a new active subscription using
 the current plan prices, updates `Organization.CurrentPlanId`, and appends an
 audit event.
 
-#### `DunningService`
-
-Finds pending invoices whose due date is before today, marks them overdue, saves
-once, and returns the count.
-
 #### `FeatureAccessService`
 
 Loads an organization's active subscription, plan, and feature keys. Results are
@@ -318,9 +312,8 @@ non-Identity tenant seed data.
 
 | Class | Responsibility |
 |---|---|
-| `DailyBillingJob` | Starts a run, activates expired trials, performs dunning, and completes the run with counters. |
+| `DailyBillingJob` | Starts a run, activates expired trials, and completes the run with counters. |
 | `MonthlyBillingJob` | Starts a run, generates recurring invoices, and completes the run with its invoice count. |
-| `DunningJob` | Thin Hangfire wrapper around `DunningService`. |
 | `EmailService` | Builds welcome-email HTML and sends generic HTML messages using MailKit/SMTP. |
 | `SmsService` | Empty future adapter. |
 | `WebhookService` | Empty future adapter. |
@@ -401,7 +394,7 @@ intended connection between subscription entitlements and protected MVC actions.
 | `SubscriptionEventsController.Index()` | None | Lists subscription events with related records. | Read only |
 | `SubscriptionEventsController.Details(id)` | Event ID | Returns the event detail or 404. | Read only |
 | `BillingController.RunMonthlyJob()` POST | None | Runs monthly billing synchronously and redirects with success message. | Generates invoices and run record |
-| `BillingController.RunDailyJob()` POST | None | Runs trial activation/dunning synchronously and redirects. | Updates subscriptions/invoices/run record |
+| `BillingController.RunDailyJob()` POST | None | Runs trial activation synchronously and redirects. | Updates subscriptions/invoices/run record |
 
 ### 5.4 Public signup functions
 
@@ -423,7 +416,6 @@ intended connection between subscription entitlements and protected MVC actions.
 | `GenerateInvoiceAsync(...)` | Requires an active subscription and unique positive period; prorates usage at the subscription's per-coach price, creates a pending invoice due 15 days after period end, updates billing cursor, and saves. |
 | `PaymentService.RecordPaymentAsync(...)` | Requires an existing unpaid/non-cancelled invoice and exact total amount; inserts a succeeded payment and marks the invoice paid. |
 | `SubscriptionService.ChangePlanAsync(...)` | Requires organization and plan; rejects the same active plan; cancels the prior active subscription, creates a new active price snapshot, updates current plan, adds event, and commits atomically. |
-| `DunningService.MarkOverdueInvoicesAsync()` | Marks pending invoices overdue when `DueDate` is before the current UTC date and returns affected count. |
 | `FeatureAccessService.GetFeatureContextAsync(organizationId)` | Returns cached context or queries the active subscription/plan/features; returns null if there is no active subscription. |
 | `FeatureAccessService.HasFeatureAsync(organizationId, featureKey)` | Returns whether the resolved feature set contains the key. |
 | `FeatureAccessService.ClearFeatureCache(organizationId)` | Removes the per-organization cache entry. |
@@ -452,9 +444,8 @@ intended connection between subscription entitlements and protected MVC actions.
 
 | Function | Contract |
 |---|---|
-| `DailyBillingJob.RunAsync()` | Starts a daily run, activates trials, runs dunning, completes counters, logs; currently logs and rethrows failures. |
+| `DailyBillingJob.RunAsync()` | Starts a daily run, activates trials, completes counters, and logs; currently logs and rethrows failures. |
 | `MonthlyBillingJob.RunAsync()` | Starts a monthly run, generates invoices, completes count, logs; currently logs and rethrows failures. |
-| `DunningJob.RunAsync()` | Delegates directly to dunning without a `BillingRun` record. |
 | `EmailService.SendWelcomeEmailAsync(...)` | Formats an HTML welcome message and delegates to generic send. |
 | `EmailService.SendEmailAsync(to, subject, htmlBody)` | Connects/authenticates with configured SMTP, sends one HTML message, and disconnects. |
 

@@ -53,7 +53,7 @@ Core, Hangfire, CORS, localization, middleware, services, and recurring jobs.
 ### Application and domain services
 
 - `Services/Billing/` owns invoices, payments, plans, subscriptions, feature
-  access, dunning, and billing-run records.
+  access and billing-run records.
 - `Services/Provisioning/` owns database creation, SQL initialization, tenant
   registration, and tenant Identity seeding.
 - `Services/Jobs/` provides the Hangfire entry points.
@@ -155,12 +155,12 @@ the tenant database and all related management records, including the
 organization, registry, subscription, invoices, payments, and subscription
 events.
 
-### Payments and dunning
+### Payments
 
 `PaymentService` records a successful full payment and marks the invoice paid.
 Partial payments are rejected. This is currently an administrative record rather
-than a payment-provider transaction. Dunning changes past-due pending invoices
-to overdue.
+than a payment-provider transaction. Stripe payment webhooks synchronize
+successful and failed subscription invoice payments with local records.
 
 ### Feature access
 
@@ -180,13 +180,11 @@ Schedules are registered at application startup using Eastern Standard Time:
 
 | Hangfire identifier | Cron | Operation |
 |---|---|---|
-| `daily-dunning` | `0 2 * * *` | Mark overdue invoices |
-| `daily-billing` | `30 2 * * *` | End trials and mark overdue invoices |
+| `daily-billing` | `30 2 * * *` | End trials |
 | `monthly-billing` | `0 2 1 * *` | Generate monthly invoices |
 
 Daily and monthly billing executions create `BillingRun` records with counts,
-duration, status, and error information. The standalone dunning job currently
-does not create a billing-run record.
+duration, status, and error information.
 
 ## Environments and configuration
 
@@ -223,7 +221,7 @@ Tenant URLs are derived as follows:
 - Trial and subscription event tracking
 - Prorated and monthly invoice generation
 - Full-payment recording and invoice status updates
-- Dunning and Hangfire scheduling
+- Hangfire scheduling
 - Management dashboards and detail views
 - Docker build and runtime definition
 
