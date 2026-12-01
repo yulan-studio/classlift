@@ -97,7 +97,7 @@ public sealed class OrganizationPortalController : Controller
         var pending = await _context.PendingPlanChanges.Include(p => p.RequestedPlan)
             .Where(p => p.OrganizationId == organizationId && p.Status == "PendingPayment")
             .OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync(cancellationToken);
-        return View(new OrganizationPlanViewModel
+        return View("~/Views/Organization/ChangePlan/Index.cshtml", new OrganizationPlanViewModel
         {
             Organization = organization,
             CurrentSubscription = current,
@@ -161,14 +161,14 @@ public sealed class OrganizationPortalController : Controller
                     }).ToListAsync(cancellationToken)
         };
 
-        return View(dashboardModel);
+        return View("~/Views/Organization/Dashboard/Index.cshtml", dashboardModel);
     }
 
     [HttpGet("payment")]
     public IActionResult Payment(string? payment)
     {
         ViewData["PaymentStatus"] = payment;
-        return View();
+        return View("~/Views/Organization/Payment/Index.cshtml");
     }
 
     [HttpPost("change-plan/checkout")]
@@ -372,7 +372,7 @@ public sealed class OrganizationPortalController : Controller
                             s.Status == AddOnStatus.PastDue) &&
                            !s.CancelAtPeriodEnd, cancellationToken);
 
-        return View(new OrganizationPortalViewModel
+        return View("~/Views/Organization/Plan/Index.cshtml", new OrganizationPortalViewModel
         {
             Organization = organization,
             Invoices = invoices,
@@ -450,7 +450,7 @@ public sealed class OrganizationPortalController : Controller
             .Where(s => s.OrganizationId == organizationId && s.Status == AddOnStatus.Active && s.CancelAtPeriodEnd)
             .ToListAsync(cancellationToken);
 
-        return View(new OrganizationAddOnsViewModel
+        return View("~/Views/Organization/AddOns/Index.cshtml", new OrganizationAddOnsViewModel
         {
             Organization = organization,
             AddOnInvoices = addOnInvoices,
@@ -497,7 +497,7 @@ public sealed class OrganizationPortalController : Controller
                 _context, User, invoice.OrganizationId, cancellationToken))
             return Forbid();
 
-        return View(invoice);
+        return View("~/Views/Organization/Invoice/Index.cshtml", invoice);
     }
 
     [HttpPost("invoice/{id:int}/pay")]
