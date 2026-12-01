@@ -44,7 +44,7 @@
             @foreach (var invoice in Model.Invoices.Take(10))
             { <tr><td>@invoice.Plan?.PlanName</td><td>@invoice.BillingPeriodStart.ToString("yyyy-MM-dd") – @invoice.BillingPeriodEnd.ToString("yyyy-MM-dd")</td><td>@invoice.CoachCount</td><td>@invoice.PricePerCoach.ToString("C")</td><td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td><td>@invoice.TotalAmount.ToString("C")</td><td><span class="badge bg-light text-dark">@invoice.InvoiceStatus</span></td></tr> }
             </tbody></table>
-            @if (Model.Organization.IsActive == true)
+            @if (Model.Organization.IsActive == true && currentSubscription?.CancelAtPeriodEnd != true)
             {
                 <div class="p-3 border-top"><form asp-controller="Organizations" asp-action="CancelPlan" asp-route-organizationId="@Model.Organization.OrganizationId" method="post">
                     @Html.AntiForgeryToken()
