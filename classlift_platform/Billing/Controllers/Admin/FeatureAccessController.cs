@@ -152,7 +152,7 @@ namespace Billing.Controllers
                     : new List<OrganizationAddOnAccessItem>();
             }
 
-            return View("~/Views/FeatureAccess/Index.cshtml", model);
+            return View("~/Views/Admin/FeatureAccess/Index.cshtml", model);
         }
 
     }
