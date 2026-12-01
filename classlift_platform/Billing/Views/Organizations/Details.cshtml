@@ -49,21 +49,18 @@
             { <span class="text-muted">Cancel the Plan before deleting the organization.</span> }
         </div>
 
-        <h3>Subscription History</h3>
         <table class="table table-bordered"><thead><tr><th>Plan</th><th>Status</th><th>Start</th><th>End</th></tr></thead><tbody>
         @foreach (var sub in Model.Subscriptions)
         { <tr><td>@sub.Plan?.PlanName</td><td>@sub.Status</td><td>@sub.StartDate</td><td>@sub.EndDate</td></tr> }
         </tbody></table>
 
-        <h3 class="mt-4">Latest Invoices</h3>
-        <table class="table table-bordered"><thead><tr><th>Invoice</th><th>Status</th><th>Total</th></tr></thead><tbody>
+        <table class="table table-bordered mt-4"><thead><tr><th>Invoice</th><th>Status</th><th>Total</th></tr></thead><tbody>
         @foreach (var invoice in Model.Invoices.Take(10))
         { <tr><td>@invoice.InvoiceId</td><td>@invoice.InvoiceStatus</td><td>@invoice.TotalAmount.ToString("C")</td></tr> }
         </tbody></table>
     </div>
 
     <div class="tab-pane fade" id="addons-panel" role="tabpanel" aria-labelledby="addons-tab">
-        <h3>Add-on Subscriptions</h3>
         <p class="text-muted">Add-ons must be cancelled individually. The local status changes only after Stripe confirms the cancellation.</p>
         @if (Model.AddOnSubscriptions.Count == 0)
         { <p class="text-muted">This organization has no Add-on subscriptions.</p> }
@@ -92,7 +89,6 @@
     </div>
 
     <div class="tab-pane fade" id="tenant-panel" role="tabpanel" aria-labelledby="tenant-tab">
-        <h3>Tenant Information</h3>
         @if (Model.Tenant != null)
         { <div class="card"><div class="card-body"><p>Database: <strong>@Model.Tenant.DatabaseName</strong></p><p class="mb-0">Subdomain: <strong>@Model.Tenant.Subdomain</strong></p></div></div> }
         else
