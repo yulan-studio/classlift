@@ -1,0 +1,21 @@
+@model Billing.ViewModels.OrganizationPlanViewModel
+
+<p class="text-muted">Coach count: <strong>@Model.CoachCount</strong></p>
+<div class="alert alert-info"><strong>About Plan changes</strong><div class="small mt-1">When you change your Plan, unused credit from the current Plan is applied to the new Plan. The amount charged today may differ from the new monthly charge. Future monthly charges are based on the organization’s coach count.</div></div>
+@if (Model.CurrentSubscription != null)
+{ <div class="alert alert-info">Current Plan: <strong>@Model.CurrentSubscription.Plan.PlanName</strong></div> }
+@if (Model.CurrentSubscription?.CancelAtPeriodEnd == true)
+{ <div class="alert alert-warning">Plan changes are unavailable because cancellation has already been scheduled for the end of the current billing period.</div> }
+<div class="row g-3">
+@{ var billingCoachCount = Math.Max(1, Model.CoachCount); }
+@foreach (var plan in Model.Plans)
+{
+    var total = plan.PricePerCoach * billingCoachCount;
+    <div class="col-md-4"><div class="card h-100"><div class="card-body">
+        <h2 class="h5">@plan.PlanName</h2><p>@plan.Description</p><p><strong>@total.ToString("C") / month</strong></p>
+        <p class="text-muted small">Based on @(Model.CoachCount <= 0 ? "a minimum of 1 coach" : $"{Model.CoachCount} coach{(Model.CoachCount == 1 ? "" : "es")}"). Future monthly charges may change when the coach count changes.</p>
+        @if (Model.CurrentSubscription?.PlanId == plan.PlanId)
+        { <span class="badge text-bg-success">Current Plan</span> }
+    </div></div></div>
+}
+</div>
