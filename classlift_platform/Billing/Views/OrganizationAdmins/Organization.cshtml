@@ -1,0 +1,43 @@
+@model Billing.ViewModels.OrganizationAdminManagementViewModel
+
+@{
+    ViewData["Title"] = "Organization Administrators";
+}
+
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="mb-0">Organization Administrators</h2>
+    <a class="btn btn-secondary" asp-controller="Organizations" asp-action="Details"
+       asp-route-id="@Model.OrganizationId">Back to Organization</a>
+</div>
+
+<p class="text-muted">Administrators assigned to this organization.</p>
+
+<div class="card">
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead><tr><th>Email</th><th>Status</th><th>Created</th><th></th></tr></thead>
+            <tbody>
+            @if (Model.Administrators.Count == 0)
+            {
+                <tr><td colspan="4" class="text-muted">No organization administrators are assigned.</td></tr>
+            }
+            @foreach (var administrator in Model.Administrators)
+            {
+                <tr>
+                    <td>@administrator.Email</td>
+                    <td>@(administrator.IsActive ? "Active" : "Disabled")</td>
+                    <td>@administrator.CreatedAt.ToString("yyyy-MM-dd")</td>
+                    <td>
+                        <form asp-controller="OrganizationAdmins" asp-action="Toggle" asp-route-id="@administrator.BindingId" method="post">
+                            @Html.AntiForgeryToken()
+                            <button class="btn btn-sm @(administrator.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">
+                                @(administrator.IsActive ? "Disable" : "Enable")
+                            </button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+    </div>
+</div>

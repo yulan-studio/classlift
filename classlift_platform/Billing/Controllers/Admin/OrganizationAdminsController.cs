@@ -34,6 +34,24 @@ public sealed class OrganizationAdminsController : Controller
         return View(await BuildModelAsync(new OrganizationAdminManagementViewModel(), cancellationToken));
     }
 
+    [HttpGet("Organization/{organizationId:int}")]
+    public async Task<IActionResult> Organization(int organizationId, CancellationToken cancellationToken)
+    {
+        var organizationExists = await _context.Organizations
+            .AnyAsync(o => o.OrganizationId == organizationId, cancellationToken);
+        if (!organizationExists) return NotFound();
+
+        var model = await BuildModelAsync(
+            new OrganizationAdminManagementViewModel { OrganizationId = organizationId },
+            cancellationToken);
+        model.Administrators = model.Administrators
+            .Where(a => a.OrganizationName ==
+                _context.Organizations.Where(o => o.OrganizationId == organizationId)
+                    .Select(o => o.OrganizationName).First())
+            .ToList();
+        return View("Organization", model);
+    }
+
     [HttpPost("Create")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Create(OrganizationAdminManagementViewModel model, CancellationToken cancellationToken)

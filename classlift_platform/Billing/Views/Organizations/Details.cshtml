@@ -14,8 +14,8 @@
     <li class="nav-item" role="presentation"><button class="nav-link" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="addons-tab" data-bs-toggle="tab" data-bs-target="#addons-panel" type="button" role="tab">Add-ons</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tenant-tab" data-bs-toggle="tab" data-bs-target="#tenant-panel" type="button" role="tab">Tenant Information</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="feature-access-tab" data-bs-toggle="tab" data-bs-target="#feature-access-panel" type="button" role="tab">Feature Access</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="organization-admins-tab" data-bs-toggle="tab" data-bs-target="#organization-admins-panel" type="button" role="tab">Organization Admins</button></li>
+    <li class="nav-item" role="presentation"><a class="nav-link" asp-controller="FeatureAccess" asp-action="OrganizationFeatureAccess" asp-route-organizationId="@Model.Organization.OrganizationId">Feature Access</a></li>
+    <li class="nav-item" role="presentation"><a class="nav-link" asp-controller="OrganizationAdmins" asp-action="Organization" asp-route-organizationId="@Model.Organization.OrganizationId">Organization Admins</a></li>
 </ul>
 
 <div class="tab-content pt-4" id="organizationDetailsTabContent">
@@ -97,18 +97,4 @@
         { <p class="text-muted">No tenant information is available.</p> }
     </div>
 
-    <div class="tab-pane fade" id="feature-access-panel" role="tabpanel" aria-labelledby="feature-access-tab">
-        <div class="card"><div class="card-body">
-            <p class="mb-3">Review the features and add-ons available to this organization.</p>
-            <a class="btn btn-primary" asp-controller="FeatureAccess" asp-action="OrganizationFeatureAccess"
-               asp-route-organizationId="@Model.Organization.OrganizationId">Open Organization Feature Access</a>
-        </div></div>
-    </div>
-
-    <div class="tab-pane fade" id="organization-admins-panel" role="tabpanel" aria-labelledby="organization-admins-tab">
-        <div class="card"><div class="card-body">
-            <p class="mb-3">Create and manage billing access for organization administrators.</p>
-            <a class="btn btn-primary" asp-controller="OrganizationAdmins" asp-action="Index">Open Organization Admins</a>
-        </div></div>
-    </div>
 </div>
