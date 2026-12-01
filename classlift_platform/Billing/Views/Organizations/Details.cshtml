@@ -48,31 +48,39 @@
     </div>
 
     <div class="tab-pane fade" id="addons-panel" role="tabpanel" aria-labelledby="addons-tab">
-        <p class="text-muted">Add-ons must be cancelled individually. The local status changes only after Stripe confirms the cancellation.</p>
-        @if (Model.AddOnSubscriptions.Count == 0)
-        { <p class="text-muted">This organization has no Add-on subscriptions.</p> }
-        else
-        {
-            <div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Add-on</th><th>Status</th><th>Monthly Price</th><th>Stripe Cancellation</th><th>Action</th></tr></thead><tbody>
+        <div class="card mb-4"><div class="card-header"><h2 class="h5 mb-0">All add-ons</h2></div><div class="table-responsive">
+            <table class="table table-hover mb-0"><thead><tr><th>Add-on</th><th>Status</th><th>Current period ends</th><th></th></tr></thead><tbody>
+            @if (Model.AddOnSubscriptions.Count == 0)
+            { <tr><td colspan="4" class="text-muted">No add-ons available.</td></tr> }
             @foreach (var addOn in Model.AddOnSubscriptions)
             {
                 var cancellation = Model.CancellationItems.FirstOrDefault(i => i.OrganizationAddOnSubscriptionId == addOn.OrganizationAddOnSubscriptionId);
-                <tr><td>@addOn.AddOn?.Name</td><td>@addOn.Status</td><td>@addOn.MonthlyPrice.ToString("C")</td><td>@(cancellation?.Status ?? "Not requested")</td><td>
-                    @if (addOn.Status != "Cancelled" && cancellation?.Status != "CancellationRequested")
+                <tr><td>@addOn.AddOn?.Name</td><td><span class="badge @(addOn.Status == "Active" || addOn.Status == "Trial" ? "bg-success" : "bg-secondary")">@addOn.Status</span></td><td>@(addOn.CurrentPeriodEnd?.ToLocalTime().ToString("yyyy-MM-dd") ?? "-")</td><td>
+                    @if (addOn.Status != "Cancelled" && !addOn.CancelAtPeriodEnd && cancellation?.Status != "CancellationRequested")
                     {
                         <form asp-controller="Organizations" asp-action="CancelAddOn" asp-route-organizationId="@Model.Organization.OrganizationId" asp-route-subscriptionId="@addOn.OrganizationAddOnSubscriptionId" method="post">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-warning" onclick="return confirm('This Add-on will be cancelled at the end of the current billing period. Continue?');">Cancel Add-on</button>
+                            <button type="submit" class="btn btn-outline-danger btn-sm" onclick="return confirm('This Add-on will be cancelled at the end of the current billing period. Continue?');">Cancel at period end</button>
                         </form>
                     }
-                    else if (cancellation?.Status == "CancellationRequested")
-                    { <span class="text-muted">Waiting for Stripe</span> }
-                    else
-                    { <span class="text-muted">Cancelled</span> }
+                    else if (addOn.CancelAtPeriodEnd || cancellation?.Status == "CancellationRequested")
+                    { <span class="text-warning">Cancellation scheduled</span> }
                 </td></tr>
             }
-            </tbody></table></div>
-        }
+            </tbody></table>
+        </div></div>
+
+        <div class="card"><div class="card-header"><h2 class="h5 mb-0">Add-on invoices</h2></div><div class="table-responsive">
+            <table class="table table-hover mb-0"><thead><tr><th>Add-on</th><th>Period</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead><tbody>
+            @if (Model.AddOnInvoices.Count == 0)
+            { <tr><td colspan="6" class="text-muted">No add-on invoices</td></tr> }
+            @foreach (var invoice in Model.AddOnInvoices)
+            {
+                var periodEnd = invoice.BillingPeriodStart.HasValue && (!invoice.BillingPeriodEnd.HasValue || invoice.BillingPeriodEnd <= invoice.BillingPeriodStart) ? invoice.BillingPeriodStart.Value.AddMonths(1) : invoice.BillingPeriodEnd;
+                <tr><td>@invoice.AddOn.Name</td><td>@(invoice.BillingPeriodStart?.ToString("yyyy-MM-dd") ?? "-") – @(periodEnd?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td><td>@invoice.Amount.ToString("C") @invoice.Currency</td><td><span class="badge bg-light text-dark">@invoice.Status</span></td></tr>
+            }
+            </tbody></table>
+        </div></div>
     </div>
 
     <div class="tab-pane fade" id="tenant-panel" role="tabpanel" aria-labelledby="tenant-tab">

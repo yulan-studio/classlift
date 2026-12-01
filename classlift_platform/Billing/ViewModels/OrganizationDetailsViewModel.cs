@@ -14,6 +14,7 @@ namespace Billing.ViewModels
 
         // 当前机构的 Add-on 订阅，供 ClassLift 管理员逐项取消。
         public List<OrganizationAddOnSubscription> AddOnSubscriptions { get; set; } = new();
+        public List<AddOnInvoice> AddOnInvoices { get; set; } = new();
 
         // 当前未完成取消请求中的明细状态。
         public List<SubscriptionCancellationRequestItem> CancellationItems { get; set; } = new();

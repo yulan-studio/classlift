@@ -228,6 +228,12 @@ namespace Billing.Controllers
                 .OrderByDescending(s => s.CreatedAt)
                 .ToListAsync();
 
+            var addOnInvoices = await _context.AddOnInvoices
+                .Include(i => i.AddOn)
+                .Where(i => i.OrganizationId == id)
+                .OrderByDescending(i => i.CreatedAt)
+                .ToListAsync();
+
             var cancellationItems = await _context.SubscriptionCancellationRequestItems
                 .Where(i => i.Request.OrganizationId == id &&
                             i.Request.Status != "Completed" &&
@@ -247,6 +253,7 @@ namespace Billing.Controllers
                 Invoices = invoices,
                 Payments = payments,
                 AddOnSubscriptions = addOnSubscriptions,
+                AddOnInvoices = addOnInvoices,
                 CancellationItems = cancellationItems,
                 Tenant = tenant,
                 TotalRevenue = totalRevenue,
