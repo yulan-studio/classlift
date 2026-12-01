@@ -1,219 +1,98 @@
-﻿@model Billing.ViewModels.OrganizationDetailsViewModel
+@model Billing.ViewModels.OrganizationDetailsViewModel
 
 @{
     ViewData["Title"] = "Organization Details";
 }
 
-@* Organization Info  *@
+<div class="d-flex align-items-center justify-content-between mb-3">
+    <h2 class="mb-0">@Model.Organization.OrganizationName</h2>
+    <a class="btn btn-secondary" asp-controller="Organizations" asp-action="Index">Back</a>
+</div>
 
+<ul class="nav nav-tabs" id="organizationDetailsTabs" role="tablist">
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="addons-tab" data-bs-toggle="tab" data-bs-target="#addons-panel" type="button" role="tab">Add-ons</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="tenant-tab" data-bs-toggle="tab" data-bs-target="#tenant-panel" type="button" role="tab">Tenant Information</button></li>
+</ul>
 
-
-
-
-
-
-    <h2>@Model.Organization.OrganizationName</h2>  
-    <a class="btn btn-secondary" href="/Organizations">
-        Back
-    </a>
-
-    @if (Model.Organization.IsActive == true)
-    {
-        <form asp-controller="Organizations"
-              asp-action="CancelPlan"
-              asp-route-organizationId="@Model.Organization.OrganizationId"
-              method="post"
-              class="d-inline ms-2">
-            @Html.AntiForgeryToken()
-            <button type="submit" class="btn btn-warning"
-                    onclick="return confirm('This Plan will be cancelled at the end of the current billing period. Continue?');">
-                Cancel Plan
-            </button>
-        </form>
-    }
-
-    @if (Model.Organization.IsActive == false)
-    {
-        <form asp-controller="Organizations" asp-action="Delete"
-              asp-route-id="@Model.Organization.OrganizationId" method="post" class="d-inline">
-            <button type="submit" class="btn btn-danger"
-                    onclick="return confirm('Permanently delete this organization, its billing records, and its tenant database? This cannot be undone.');">
-                Delete Organization
-            </button>
-        </form>
-    }
-    else
-    {
-        <span class="text-muted ms-2">Cancel the organization before deleting it.</span>
-    }
-
-    <div class="card mt-3">
-        <div class="card-body">
-
-            <p><strong>Organization:</strong> @Model.Organization.OrganizationName</p>
-
-            <p><strong>Contact:</strong> @Model.Organization.ContactName</p>
-
-            <p><strong>Email:</strong> @Model.Organization.ContactEmail</p>
-
-            <p><strong>Phone:</strong> @Model.Organization.ContactPhone</p>
-
-            <p><strong>Active:</strong> @Model.Organization.IsActive</p>
-
-
-        <p>
-            <strong>Current Plan:</strong> @Model.Organization.CurrentPlan?.PlanName
-
-        </p>
-
-       
-        <p>
-            <strong> Total Revenue:</strong> @Model.TotalRevenue.ToString("C")
-        </p>
-
+<div class="tab-content pt-4" id="organizationDetailsTabContent">
+    <div class="tab-pane fade show active" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
+        <div class="d-flex align-items-center gap-2 mb-3">
+            @if (Model.Organization.IsActive == true)
+            {
+                <form asp-controller="Organizations" asp-action="CancelPlan" asp-route-organizationId="@Model.Organization.OrganizationId" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-warning" onclick="return confirm('This Plan will be cancelled at the end of the current billing period. Continue?');">Cancel Plan</button>
+                </form>
+            }
+            @if (Model.Organization.IsActive == false)
+            {
+                <form asp-controller="Organizations" asp-action="Delete" asp-route-id="@Model.Organization.OrganizationId" method="post">
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="btn btn-danger" onclick="return confirm('Permanently delete this organization, its billing records, and its tenant database? This cannot be undone.');">Delete Organization</button>
+                </form>
+            }
+            else
+            { <span class="text-muted">Cancel the Plan before deleting the organization.</span> }
         </div>
+
+        <div class="card mb-4"><div class="card-body"><div class="row g-3">
+            <div class="col-md-6"><strong>Organization:</strong><br />@Model.Organization.OrganizationName</div>
+            <div class="col-md-6"><strong>Contact:</strong><br />@Model.Organization.ContactName</div>
+            <div class="col-md-6"><strong>Email:</strong><br />@Model.Organization.ContactEmail</div>
+            <div class="col-md-6"><strong>Phone:</strong><br />@Model.Organization.ContactPhone</div>
+            <div class="col-md-6"><strong>Active:</strong><br />@Model.Organization.IsActive</div>
+            <div class="col-md-6"><strong>Current Plan:</strong><br />@Model.Organization.CurrentPlan?.PlanName</div>
+            <div class="col-md-6"><strong>Total Revenue:</strong><br />@Model.TotalRevenue.ToString("C")</div>
+        </div></div></div>
+
+        <h3>Subscription History</h3>
+        <table class="table table-bordered"><thead><tr><th>Plan</th><th>Status</th><th>Start</th><th>End</th></tr></thead><tbody>
+        @foreach (var sub in Model.Subscriptions)
+        { <tr><td>@sub.Plan?.PlanName</td><td>@sub.Status</td><td>@sub.StartDate</td><td>@sub.EndDate</td></tr> }
+        </tbody></table>
+
+        <h3 class="mt-4">Latest Invoices</h3>
+        <table class="table table-bordered"><thead><tr><th>Invoice</th><th>Status</th><th>Total</th></tr></thead><tbody>
+        @foreach (var invoice in Model.Invoices.Take(10))
+        { <tr><td>@invoice.InvoiceId</td><td>@invoice.InvoiceStatus</td><td>@invoice.TotalAmount.ToString("C")</td></tr> }
+        </tbody></table>
     </div>
 
-
-
-
-
-
-
-
-
-
-<h3>Subscription History</h3>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Plan</th>
-            <th>Status</th>
-            <th>Start</th>
-            <th>End</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var sub in Model.Subscriptions)
+    <div class="tab-pane fade" id="addons-panel" role="tabpanel" aria-labelledby="addons-tab">
+        <h3>Add-on Subscriptions</h3>
+        <p class="text-muted">Add-ons must be cancelled individually. The local status changes only after Stripe confirms the cancellation.</p>
+        @if (Model.AddOnSubscriptions.Count == 0)
+        { <p class="text-muted">This organization has no Add-on subscriptions.</p> }
+        else
         {
-            <tr>
-                <td>@sub.Plan?.PlanName</td>
-                <td>@sub.Status</td>
-                <td>@sub.StartDate</td>
-                <td>@sub.EndDate</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-<h3>Add-on Subscriptions</h3>
-
-<p class="text-muted">
-    Add-ons must be cancelled individually. The local status changes only after Stripe confirms the cancellation.
-</p>
-
-@if (Model.AddOnSubscriptions.Count == 0)
-{
-    <p class="text-muted">This organization has no Add-on subscriptions.</p>
-}
-else
-{
-    <table class="table table-bordered">
-        <thead>
-            <tr>
-                <th>Add-on</th>
-                <th>Status</th>
-                <th>Monthly Price</th>
-                <th>Stripe Cancellation</th>
-                <th>Action</th>
-            </tr>
-        </thead>
-        <tbody>
-        @foreach (var addOn in Model.AddOnSubscriptions)
-        {
-            var cancellation = Model.CancellationItems.FirstOrDefault(i =>
-                i.OrganizationAddOnSubscriptionId == addOn.OrganizationAddOnSubscriptionId);
-            <tr>
-                <td>@addOn.AddOn?.Name</td>
-                <td>@addOn.Status</td>
-                <td>@addOn.MonthlyPrice.ToString("C")</td>
-                <td>@(cancellation?.Status ?? "Not requested")</td>
-                <td>
+            <div class="table-responsive"><table class="table table-bordered"><thead><tr><th>Add-on</th><th>Status</th><th>Monthly Price</th><th>Stripe Cancellation</th><th>Action</th></tr></thead><tbody>
+            @foreach (var addOn in Model.AddOnSubscriptions)
+            {
+                var cancellation = Model.CancellationItems.FirstOrDefault(i => i.OrganizationAddOnSubscriptionId == addOn.OrganizationAddOnSubscriptionId);
+                <tr><td>@addOn.AddOn?.Name</td><td>@addOn.Status</td><td>@addOn.MonthlyPrice.ToString("C")</td><td>@(cancellation?.Status ?? "Not requested")</td><td>
                     @if (addOn.Status != "Cancelled" && cancellation?.Status != "CancellationRequested")
                     {
-                        <form asp-controller="Organizations"
-                              asp-action="CancelAddOn"
-                              asp-route-organizationId="@Model.Organization.OrganizationId"
-                              asp-route-subscriptionId="@addOn.OrganizationAddOnSubscriptionId"
-                              method="post">
+                        <form asp-controller="Organizations" asp-action="CancelAddOn" asp-route-organizationId="@Model.Organization.OrganizationId" asp-route-subscriptionId="@addOn.OrganizationAddOnSubscriptionId" method="post">
                             @Html.AntiForgeryToken()
-                            <button type="submit" class="btn btn-sm btn-warning"
-                                    onclick="return confirm('This Add-on will be cancelled at the end of the current billing period. Continue?');">
-                                Cancel Add-on
-                            </button>
+                            <button type="submit" class="btn btn-sm btn-warning" onclick="return confirm('This Add-on will be cancelled at the end of the current billing period. Continue?');">Cancel Add-on</button>
                         </form>
                     }
                     else if (cancellation?.Status == "CancellationRequested")
-                    {
-                        <span class="text-muted">Waiting for Stripe</span>
-                    }
+                    { <span class="text-muted">Waiting for Stripe</span> }
                     else
-                    {
-                        <span class="text-muted">Cancelled</span>
-                    }
-                </td>
-            </tr>
+                    { <span class="text-muted">Cancelled</span> }
+                </td></tr>
+            }
+            </tbody></table></div>
         }
-        </tbody>
-    </table>
-}
+    </div>
 
-@* Latest Invoices *@
-<h3>Latest Invoices</h3>
-
-<table class="table table-bordered">
-    <thead>
-        <tr>
-            <th>Invoice</th>
-            <th>Status</th>
-            <th>Total</th>
-        </tr>
-    </thead>
-
-    <tbody>
-        @foreach (var invoice in Model.Invoices.Take(10))
-        {
-            <tr>
-                <td>@invoice.InvoiceId</td>
-                <td>@invoice.InvoiceStatus</td>
-                <td>@invoice.TotalAmount.ToString("C")</td>
-            </tr>
-        }
-    </tbody>
-</table>
-
-@* Tenant Information *@
-<h3>Tenant Information</h3>
-
-@if (Model.Tenant != null)
-{
-    
-
-    <p>
-        Database:
-        <strong>@Model.Tenant.DatabaseName</strong>
-    </p>
-
-    <p>
-        Subdomain:
-        <strong>@Model.Tenant.Subdomain</strong>
-    </p>
-}
-
-
-
-
-
-
+    <div class="tab-pane fade" id="tenant-panel" role="tabpanel" aria-labelledby="tenant-tab">
+        <h3>Tenant Information</h3>
+        @if (Model.Tenant != null)
+        { <div class="card"><div class="card-body"><p>Database: <strong>@Model.Tenant.DatabaseName</strong></p><p class="mb-0">Subdomain: <strong>@Model.Tenant.Subdomain</strong></p></div></div> }
+        else
+        { <p class="text-muted">No tenant information is available.</p> }
+    </div>
+</div>
