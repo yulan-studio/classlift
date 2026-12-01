@@ -6,7 +6,6 @@ using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
 using Billing.Constants;
 using Billing.Services.Billing;
-using Billing.Services.Integrations;
 
 namespace Billing.Controllers
 {
@@ -16,19 +15,16 @@ namespace Billing.Controllers
         private readonly BillingDbContext _context;
         private readonly TenantProvisioningService _tenantProvisioningService;
         private readonly OrganizationService _organizationService;
-        private readonly FeatureAccessService _featureAccessService;
         private readonly InvoiceService _invoices;
 
         public OrganizationsController(BillingDbContext context,
                                        TenantProvisioningService tenantProvisioningService,
                                        OrganizationService organizationService,
-                                       FeatureAccessService featureAccessService,
                                        InvoiceService invoices)
         {
             _context = context;
             _tenantProvisioningService = tenantProvisioningService;
             _organizationService = organizationService;
-            _featureAccessService = featureAccessService;
             _invoices = invoices;
         }
 
@@ -242,44 +238,7 @@ namespace Billing.Controllers
                 .Where(p => p.PaymentStatus == PaymentStatus.Succeeded)
                 .Sum(p => p.Amount);
 
-            var organizationAdmins = await _context.OrganizationAdmins
-                .Where(a => a.OrganizationId == id)
-                .OrderBy(a => a.UserId)
-                .Select(a => new OrganizationAdminRow(
-                    a.OrganizationAdminId,
-                    _context.Users.Where(u => u.Id == a.UserId).Select(u => u.Email).FirstOrDefault() ?? a.UserId,
-                    _context.Users.Where(u => u.Id == a.UserId).Select(u => u.UserName).FirstOrDefault(),
-                    organization.OrganizationName,
-                    a.IsActive,
-                    a.CreatedAt))
-                .ToListAsync();
-
-            var featureContext = await _featureAccessService.GetFeatureContextAsync(id);
-            var allFeatures = await _context.Features.OrderBy(f => f.FeatureName).ToListAsync();
-            var planFeatureIds = featureContext != null
-                ? await _context.Planfeatures.Where(p => p.PlanId == featureContext.PlanId).Select(p => p.FeatureId).ToListAsync()
-                : new List<int>();
-            var planFeatureIdSet = planFeatureIds.ToHashSet();
-            var featureSettings = await _context.OrganizationFeatureSettings
-                .Where(s => s.OrganizationId == id).ToDictionaryAsync(s => s.FeatureId, s => s.IsEnabled);
-            var includedFeatures = allFeatures.Where(f => planFeatureIdSet.Contains(f.FeatureId)).Select(f => new FeatureAccessItem
-            {
-                FeatureKey = f.FeatureKey, FeatureName = f.FeatureName,
-                IsOrganizationConfigurable = f.IsOrganizationConfigurable,
-                IsEnabled = !f.IsOrganizationConfigurable || !featureSettings.TryGetValue(f.FeatureId, out var enabled) || enabled
-            }).ToList();
-            var excludedFeatureIds = allFeatures.Where(f => !planFeatureIdSet.Contains(f.FeatureId)).Select(f => f.FeatureId).ToHashSet();
-            var excludedFeatures = await _context.Planfeatures.Include(p => p.Plan).Include(p => p.Feature)
-                .Where(p => excludedFeatureIds.Contains(p.FeatureId)).OrderBy(p => p.Plan.PricePerCoach).ThenBy(p => p.Plan.PlanName).ThenBy(p => p.Feature.FeatureName)
-                .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureKey = p.Feature.FeatureKey, FeatureName = p.Feature.FeatureName })
-                .ToListAsync();
-
-            var plans = await _context.Subscriptionplans.Where(p => p.IsActive)
-                .OrderBy(p => p.PricePerCoach).ThenBy(p => p.PlanName).ToListAsync();
             var coachCount = await _invoices.GetCoachCountAsync(id);
-            var pendingPlanChange = await _context.PendingPlanChanges.Include(p => p.RequestedPlan)
-                .Where(p => p.OrganizationId == id && p.Status == "PendingPayment")
-                .OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync();
 
             var model = new OrganizationDetailsViewModel
             {
@@ -291,12 +250,7 @@ namespace Billing.Controllers
                 CancellationItems = cancellationItems,
                 Tenant = tenant,
                 TotalRevenue = totalRevenue,
-                OrganizationAdmins = organizationAdmins
-                ,IncludedFeatures = includedFeatures
-                ,ExcludedFeatures = excludedFeatures
-                ,Plans = plans
-                ,CoachCount = coachCount
-                ,PendingPlanChange = pendingPlanChange
+                CoachCount = coachCount
             };
 
             return View(model);
