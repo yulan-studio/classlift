@@ -15,14 +15,17 @@ namespace Billing.Controllers
         private readonly BillingDbContext _context;
         private readonly TenantProvisioningService _tenantProvisioningService;
         private readonly OrganizationService _organizationService;
+        private readonly FeatureAccessService _featureAccessService;
 
         public OrganizationsController(BillingDbContext context,
                                        TenantProvisioningService tenantProvisioningService,
-                                       OrganizationService organizationService)
+                                       OrganizationService organizationService,
+                                       FeatureAccessService featureAccessService)
         {
             _context = context;
             _tenantProvisioningService = tenantProvisioningService;
             _organizationService = organizationService;
+            _featureAccessService = featureAccessService;
         }
 
         [HttpPost("CancelAddOn/{organizationId:int}/{subscriptionId:int}")]
@@ -235,6 +238,38 @@ namespace Billing.Controllers
                 .Where(p => p.PaymentStatus == PaymentStatus.Succeeded)
                 .Sum(p => p.Amount);
 
+            var organizationAdmins = await _context.OrganizationAdmins
+                .Where(a => a.OrganizationId == id)
+                .OrderBy(a => a.UserId)
+                .Select(a => new OrganizationAdminRow(
+                    a.OrganizationAdminId,
+                    _context.Users.Where(u => u.Id == a.UserId).Select(u => u.Email).FirstOrDefault() ?? a.UserId,
+                    _context.Users.Where(u => u.Id == a.UserId).Select(u => u.UserName).FirstOrDefault(),
+                    organization.OrganizationName,
+                    a.IsActive,
+                    a.CreatedAt))
+                .ToListAsync();
+
+            var featureContext = await _featureAccessService.GetFeatureContextAsync(id);
+            var allFeatures = await _context.Features.OrderBy(f => f.FeatureName).ToListAsync();
+            var planFeatureIds = featureContext != null
+                ? await _context.Planfeatures.Where(p => p.PlanId == featureContext.PlanId).Select(p => p.FeatureId).ToListAsync()
+                : new List<int>();
+            var planFeatureIdSet = planFeatureIds.ToHashSet();
+            var featureSettings = await _context.OrganizationFeatureSettings
+                .Where(s => s.OrganizationId == id).ToDictionaryAsync(s => s.FeatureId, s => s.IsEnabled);
+            var includedFeatures = allFeatures.Where(f => planFeatureIdSet.Contains(f.FeatureId)).Select(f => new FeatureAccessItem
+            {
+                FeatureKey = f.FeatureKey, FeatureName = f.FeatureName,
+                IsOrganizationConfigurable = f.IsOrganizationConfigurable,
+                IsEnabled = !f.IsOrganizationConfigurable || !featureSettings.TryGetValue(f.FeatureId, out var enabled) || enabled
+            }).ToList();
+            var excludedFeatureIds = allFeatures.Where(f => !planFeatureIdSet.Contains(f.FeatureId)).Select(f => f.FeatureId).ToHashSet();
+            var excludedFeatures = await _context.Planfeatures.Include(p => p.Plan).Include(p => p.Feature)
+                .Where(p => excludedFeatureIds.Contains(p.FeatureId)).OrderBy(p => p.Plan.PricePerCoach).ThenBy(p => p.Plan.PlanName).ThenBy(p => p.Feature.FeatureName)
+                .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureKey = p.Feature.FeatureKey, FeatureName = p.Feature.FeatureName })
+                .ToListAsync();
+
             var model = new OrganizationDetailsViewModel
             {
                 Organization = organization,
@@ -244,7 +279,10 @@ namespace Billing.Controllers
                 AddOnSubscriptions = addOnSubscriptions,
                 CancellationItems = cancellationItems,
                 Tenant = tenant,
-                TotalRevenue = totalRevenue
+                TotalRevenue = totalRevenue,
+                OrganizationAdmins = organizationAdmins
+                ,IncludedFeatures = includedFeatures
+                ,ExcludedFeatures = excludedFeatures
             };
 
             return View(model);

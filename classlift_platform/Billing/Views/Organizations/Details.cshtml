@@ -14,8 +14,8 @@
     <li class="nav-item" role="presentation"><button class="nav-link" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="addons-tab" data-bs-toggle="tab" data-bs-target="#addons-panel" type="button" role="tab">Add-ons</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tenant-tab" data-bs-toggle="tab" data-bs-target="#tenant-panel" type="button" role="tab">Tenant Information</button></li>
-    <li class="nav-item" role="presentation"><a class="nav-link" asp-controller="FeatureAccess" asp-action="OrganizationFeatureAccess" asp-route-organizationId="@Model.Organization.OrganizationId">Feature Access</a></li>
-    <li class="nav-item" role="presentation"><a class="nav-link" asp-controller="OrganizationAdmins" asp-action="Organization" asp-route-organizationId="@Model.Organization.OrganizationId">Organization Admins</a></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="feature-access-tab" data-bs-toggle="tab" data-bs-target="#feature-access-panel" type="button" role="tab">Feature Access</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="organization-admins-tab" data-bs-toggle="tab" data-bs-target="#organization-admins-panel" type="button" role="tab">Organization Admins</button></li>
 </ul>
 
 <div class="tab-content pt-4" id="organizationDetailsTabContent">
@@ -95,6 +95,38 @@
         { <div class="card"><div class="card-body"><p>Database: <strong>@Model.Tenant.DatabaseName</strong></p><p class="mb-0">Subdomain: <strong>@Model.Tenant.Subdomain</strong></p></div></div> }
         else
         { <p class="text-muted">No tenant information is available.</p> }
+    </div>
+
+    <div class="tab-pane fade" id="feature-access-panel" role="tabpanel" aria-labelledby="feature-access-tab">
+        <table class="table table-bordered table-striped mb-4"><thead><tr><th>Feature</th><th>Key</th><th>Configuration</th><th>Status</th></tr></thead><tbody>
+        <tr><th colspan="4">Features included in current Plan</th></tr>
+        @foreach (var feature in Model.IncludedFeatures)
+        { <tr><td>@feature.FeatureName</td><td><code>@feature.FeatureKey</code></td><td>@(feature.IsOrganizationConfigurable ? "Organization configurable" : "")</td><td>@(feature.IsEnabled ? "Enabled" : "Disabled by organization")</td></tr> }
+        </tbody></table>
+        <table class="table table-bordered table-striped"><thead><tr><th>Plan</th><th>Feature</th><th>Key</th><th>Status</th></tr></thead><tbody>
+        <tr><th colspan="4">Features not included in current Plan</th></tr>
+        @foreach (var feature in Model.ExcludedFeatures)
+        { <tr><td>@feature.PlanName</td><td>@feature.FeatureName</td><td><code>@feature.FeatureKey</code></td><td>Not included</td></tr> }
+        </tbody></table>
+    </div>
+
+    <div class="tab-pane fade" id="organization-admins-panel" role="tabpanel" aria-labelledby="organization-admins-tab">
+        <div class="table-responsive"><table class="table table-hover">
+            <thead><tr><th>Email</th><th>Status</th><th>Created</th><th>Action</th></tr></thead>
+            <tbody>
+            @if (Model.OrganizationAdmins.Count == 0)
+            { <tr><td colspan="4" class="text-muted">No organization administrators are assigned.</td></tr> }
+            @foreach (var administrator in Model.OrganizationAdmins)
+            {
+                <tr><td>@administrator.Email</td><td>@(administrator.IsActive ? "Active" : "Disabled")</td><td>@administrator.CreatedAt.ToString("yyyy-MM-dd")</td><td>
+                    <form asp-controller="OrganizationAdmins" asp-action="Toggle" asp-route-id="@administrator.BindingId" method="post">
+                        @Html.AntiForgeryToken()
+                        <button class="btn btn-sm @(administrator.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">@(administrator.IsActive ? "Disable" : "Enable")</button>
+                    </form>
+                </td></tr>
+            }
+            </tbody>
+        </table></div>
     </div>
 
 </div>

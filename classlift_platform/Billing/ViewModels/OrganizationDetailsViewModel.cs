@@ -21,5 +21,9 @@ namespace Billing.ViewModels
         public Tenantregistry? Tenant { get; set; }
 
         public decimal TotalRevenue { get; set; }
+
+        public List<OrganizationAdminRow> OrganizationAdmins { get; set; } = new();
+        public List<FeatureAccessItem> IncludedFeatures { get; set; } = new();
+        public List<FeatureAccessItem> ExcludedFeatures { get; set; } = new();
     }
 }
