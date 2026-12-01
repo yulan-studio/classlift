@@ -13,7 +13,6 @@
     <li class="nav-item" role="presentation"><button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-panel" type="button" role="tab">Overview</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="organization-admins-tab" data-bs-toggle="tab" data-bs-target="#organization-admins-panel" type="button" role="tab">Organization Admins</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tenant-tab" data-bs-toggle="tab" data-bs-target="#tenant-panel" type="button" role="tab">Tenant Information</button></li>
-    <li class="nav-item" role="presentation"><button class="nav-link" id="change-plan-tab" data-bs-toggle="tab" data-bs-target="#change-plan-panel" type="button" role="tab">Change Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="addons-tab" data-bs-toggle="tab" data-bs-target="#addons-panel" type="button" role="tab">Add-ons</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="feature-access-tab" data-bs-toggle="tab" data-bs-target="#feature-access-panel" type="button" role="tab">Feature Access</button></li>
@@ -32,37 +31,11 @@
         </div></div></div>
     </div>
 
-    <div class="tab-pane fade" id="change-plan-panel" role="tabpanel" aria-labelledby="change-plan-tab">
-        @if (Model.Organization.CurrentPlan != null)
-        { <div class="alert alert-info">Current Plan: <strong>@Model.Organization.CurrentPlan.PlanName</strong></div> }
-        @if (Model.PendingPlanChange != null)
-        {
-            <div class="alert alert-warning">A payment is pending for <strong>@Model.PendingPlanChange.RequestedPlan.PlanName</strong>. Please complete that payment before creating another Plan change.</div>
-        }
-        <div class="row g-3">
-        @{ var billingCoachCount = Math.Max(1, Model.CoachCount); }
-        @foreach (var plan in Model.Plans)
-        {
-            var total = plan.PricePerCoach * billingCoachCount;
-            <div class="col-md-4"><div class="card h-100"><div class="card-body">
-                <h2 class="h5">@plan.PlanName</h2><p>@plan.Description</p><p><strong>@total.ToString("C") / month</strong></p>
-                <p class="text-muted small">Based on @(Model.CoachCount <= 0 ? "a minimum of 1 coach" : $"{Model.CoachCount} coach{(Model.CoachCount == 1 ? "" : "es")}"). See the information above for details about prorated charges.</p>
-                @if (Model.Organization.CurrentPlan?.PlanId == plan.PlanId)
-                { <span class="badge text-bg-success">Current Plan</span> }
-                else if (Model.PendingPlanChange == null && Model.Organization.CurrentPlan?.PlanId != plan.PlanId && Model.Organization.IsActive == true)
-                {
-                    <form asp-controller="Organizations" asp-action="ChangePlan" asp-route-organizationId="@Model.Organization.OrganizationId" method="post">
-                        @Html.AntiForgeryToken()
-                        <input type="hidden" name="planId" value="@plan.PlanId" />
-                        <button class="btn btn-primary" type="submit">Review and change plan</button>
-                    </form>
-                }
-            </div></div></div>
-        }
-        </div>
-    </div>
-
     <div class="tab-pane fade" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
+        <div class="row g-3 mb-4">
+            <div class="col-md-6"><div class="card card-body"><small class="text-muted">Current Plan</small><strong>@(Model.Organization.CurrentPlan?.PlanName ?? "No active plan")</strong></div></div>
+            <div class="col-md-6"><div class="card card-body"><small class="text-muted">Coaches</small><strong>@Model.CoachCount</strong></div></div>
+        </div>
         <table class="table table-bordered"><thead><tr><th>Plan</th><th>Period</th><th>Instructors</th><th>Price / Instructor</th><th>Past due since</th><th>Grace period ends</th><th>Total</th><th>Status</th></tr></thead><tbody>
         @foreach (var invoice in Model.Invoices.Take(10))
         { <tr><td>@invoice.Plan?.PlanName</td><td>@invoice.BillingPeriodStart.ToString("yyyy-MM-dd") – @invoice.BillingPeriodEnd.ToString("yyyy-MM-dd")</td><td>@invoice.CoachCount</td><td>@invoice.PricePerCoach.ToString("C")</td><td>@(invoice.PastDueSince?.ToString("yyyy-MM-dd") ?? "-")</td><td>@(invoice.GracePeriodEndDate?.ToString("yyyy-MM-dd") ?? "-")</td><td>@invoice.TotalAmount.ToString("C")</td><td><span class="badge bg-light text-dark">@invoice.InvoiceStatus</span></td></tr> }

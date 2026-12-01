@@ -4,7 +4,6 @@ using Billing.ViewModels;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.EntityFrameworkCore;
-using StripeException = Stripe.StripeException;
 using Billing.Constants;
 using Billing.Services.Billing;
 using Billing.Services.Integrations;
@@ -19,57 +18,18 @@ namespace Billing.Controllers
         private readonly OrganizationService _organizationService;
         private readonly FeatureAccessService _featureAccessService;
         private readonly InvoiceService _invoices;
-        private readonly StripeService _stripe;
 
         public OrganizationsController(BillingDbContext context,
                                        TenantProvisioningService tenantProvisioningService,
                                        OrganizationService organizationService,
                                        FeatureAccessService featureAccessService,
-                                       InvoiceService invoices,
-                                       StripeService stripe)
+                                       InvoiceService invoices)
         {
             _context = context;
             _tenantProvisioningService = tenantProvisioningService;
             _organizationService = organizationService;
             _featureAccessService = featureAccessService;
             _invoices = invoices;
-            _stripe = stripe;
-        }
-
-        [HttpPost("ChangePlan/{organizationId:int}")]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> ChangePlan(int organizationId, int planId, CancellationToken cancellationToken)
-        {
-            try
-            {
-                var subscription = await _context.OrganizationSubscriptions
-                    .Where(s => s.OrganizationId == organizationId &&
-                        (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
-                    .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(cancellationToken);
-                if (subscription?.CancelAtPeriodEnd == true)
-                    throw new InvalidOperationException("Plan changes are unavailable because cancellation has already been scheduled.");
-
-                var coachCount = Math.Max(1, await _invoices.GetCoachCountAsync(organizationId));
-                if (subscription != null && !string.IsNullOrWhiteSpace(subscription.StripeSubscriptionId))
-                {
-                    await _stripe.ChangePlanSubscriptionAsync(subscription, planId, coachCount, cancellationToken);
-                    TempData["Success"] = "Plan changed successfully. Stripe applied the prorated adjustment.";
-                }
-                else
-                {
-                    var url = await _stripe.CreatePlanCheckoutSessionAsync(organizationId, planId, cancellationToken: cancellationToken);
-                    return Redirect(url);
-                }
-            }
-            catch (InvalidOperationException ex)
-            {
-                TempData["Error"] = ex.Message;
-            }
-            catch (StripeException)
-            {
-                TempData["Error"] = "Stripe could not process the Plan change. Please try again.";
-            }
-            return RedirectToAction(nameof(Details), new { id = organizationId });
         }
 
         [HttpPost("CancelAddOn/{organizationId:int}/{subscriptionId:int}")]
