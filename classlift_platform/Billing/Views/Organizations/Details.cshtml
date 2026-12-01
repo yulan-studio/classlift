@@ -10,13 +10,26 @@
 </div>
 
 <ul class="nav nav-tabs" id="organizationDetailsTabs" role="tablist">
-    <li class="nav-item" role="presentation"><button class="nav-link active" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link active" id="overview-tab" data-bs-toggle="tab" data-bs-target="#overview-panel" type="button" role="tab">Overview</button></li>
+    <li class="nav-item" role="presentation"><button class="nav-link" id="plan-tab" data-bs-toggle="tab" data-bs-target="#plan-panel" type="button" role="tab">Plan</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="addons-tab" data-bs-toggle="tab" data-bs-target="#addons-panel" type="button" role="tab">Add-ons</button></li>
     <li class="nav-item" role="presentation"><button class="nav-link" id="tenant-tab" data-bs-toggle="tab" data-bs-target="#tenant-panel" type="button" role="tab">Tenant Information</button></li>
 </ul>
 
 <div class="tab-content pt-4" id="organizationDetailsTabContent">
-    <div class="tab-pane fade show active" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
+    <div class="tab-pane fade show active" id="overview-panel" role="tabpanel" aria-labelledby="overview-tab">
+        <div class="card"><div class="card-body"><div class="row g-3">
+            <div class="col-md-6"><strong>Organization:</strong><br />@Model.Organization.OrganizationName</div>
+            <div class="col-md-6"><strong>Contact:</strong><br />@Model.Organization.ContactName</div>
+            <div class="col-md-6"><strong>Email:</strong><br />@Model.Organization.ContactEmail</div>
+            <div class="col-md-6"><strong>Phone:</strong><br />@Model.Organization.ContactPhone</div>
+            <div class="col-md-6"><strong>Active:</strong><br />@Model.Organization.IsActive</div>
+            <div class="col-md-6"><strong>Current Plan:</strong><br />@Model.Organization.CurrentPlan?.PlanName</div>
+            <div class="col-md-6"><strong>Total Revenue:</strong><br />@Model.TotalRevenue.ToString("C")</div>
+        </div></div></div>
+    </div>
+
+    <div class="tab-pane fade" id="plan-panel" role="tabpanel" aria-labelledby="plan-tab">
         <div class="d-flex align-items-center gap-2 mb-3">
             @if (Model.Organization.IsActive == true)
             {
@@ -35,16 +48,6 @@
             else
             { <span class="text-muted">Cancel the Plan before deleting the organization.</span> }
         </div>
-
-        <div class="card mb-4"><div class="card-body"><div class="row g-3">
-            <div class="col-md-6"><strong>Organization:</strong><br />@Model.Organization.OrganizationName</div>
-            <div class="col-md-6"><strong>Contact:</strong><br />@Model.Organization.ContactName</div>
-            <div class="col-md-6"><strong>Email:</strong><br />@Model.Organization.ContactEmail</div>
-            <div class="col-md-6"><strong>Phone:</strong><br />@Model.Organization.ContactPhone</div>
-            <div class="col-md-6"><strong>Active:</strong><br />@Model.Organization.IsActive</div>
-            <div class="col-md-6"><strong>Current Plan:</strong><br />@Model.Organization.CurrentPlan?.PlanName</div>
-            <div class="col-md-6"><strong>Total Revenue:</strong><br />@Model.TotalRevenue.ToString("C")</div>
-        </div></div></div>
 
         <h3>Subscription History</h3>
         <table class="table table-bordered"><thead><tr><th>Plan</th><th>Status</th><th>Start</th><th>End</th></tr></thead><tbody>
