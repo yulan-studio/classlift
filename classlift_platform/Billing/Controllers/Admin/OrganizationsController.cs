@@ -16,16 +16,19 @@ namespace Billing.Controllers
         private readonly TenantProvisioningService _tenantProvisioningService;
         private readonly OrganizationService _organizationService;
         private readonly FeatureAccessService _featureAccessService;
+        private readonly InvoiceService _invoices;
 
         public OrganizationsController(BillingDbContext context,
                                        TenantProvisioningService tenantProvisioningService,
                                        OrganizationService organizationService,
-                                       FeatureAccessService featureAccessService)
+                                       FeatureAccessService featureAccessService,
+                                       InvoiceService invoices)
         {
             _context = context;
             _tenantProvisioningService = tenantProvisioningService;
             _organizationService = organizationService;
             _featureAccessService = featureAccessService;
+            _invoices = invoices;
         }
 
         [HttpPost("CancelAddOn/{organizationId:int}/{subscriptionId:int}")]
@@ -270,6 +273,13 @@ namespace Billing.Controllers
                 .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureKey = p.Feature.FeatureKey, FeatureName = p.Feature.FeatureName })
                 .ToListAsync();
 
+            var plans = await _context.Subscriptionplans.Where(p => p.IsActive)
+                .OrderBy(p => p.PricePerCoach).ThenBy(p => p.PlanName).ToListAsync();
+            var coachCount = await _invoices.GetCoachCountAsync(id);
+            var pendingPlanChange = await _context.PendingPlanChanges.Include(p => p.RequestedPlan)
+                .Where(p => p.OrganizationId == id && p.Status == "PendingPayment")
+                .OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync();
+
             var model = new OrganizationDetailsViewModel
             {
                 Organization = organization,
@@ -283,6 +293,9 @@ namespace Billing.Controllers
                 OrganizationAdmins = organizationAdmins
                 ,IncludedFeatures = includedFeatures
                 ,ExcludedFeatures = excludedFeatures
+                ,Plans = plans
+                ,CoachCount = coachCount
+                ,PendingPlanChange = pendingPlanChange
             };
 
             return View(model);

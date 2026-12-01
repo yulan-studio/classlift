@@ -25,5 +25,8 @@ namespace Billing.ViewModels
         public List<OrganizationAdminRow> OrganizationAdmins { get; set; } = new();
         public List<FeatureAccessItem> IncludedFeatures { get; set; } = new();
         public List<FeatureAccessItem> ExcludedFeatures { get; set; } = new();
+        public List<Subscriptionplan> Plans { get; set; } = new();
+        public int CoachCount { get; set; }
+        public PendingPlanChange? PendingPlanChange { get; set; }
     }
 }
