@@ -12,12 +12,12 @@ namespace Billing.Controllers;
 [Authorize(Policy = OrganizationAuthorization.Policy)]
 [ApiController]
 [Route("api/organization/addons")]
-public sealed class OrganizationAddOnController : ControllerBase
+public sealed class OrganizationAddOnsApiController : ControllerBase
 {
     private readonly BillingDbContext _context;
     private readonly StripeService _stripe;
 
-    public OrganizationAddOnController(BillingDbContext context, StripeService stripe)
+    public OrganizationAddOnsApiController(BillingDbContext context, StripeService stripe)
     {
         _context = context;
         _stripe = stripe;

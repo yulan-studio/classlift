@@ -12,12 +12,12 @@ namespace Billing.Controllers;
 
 [Authorize(Policy = OrganizationAuthorization.Policy)]
 [Route("organization/addons")]
-public sealed class OrganizationAddOnPageController : Controller
+public sealed class OrganizationAddOnsController : Controller
 {
     private readonly BillingDbContext _context;
     private readonly OrganizationService _organizationService;
 
-    public OrganizationAddOnPageController(BillingDbContext context, OrganizationService organizationService)
+    public OrganizationAddOnsController(BillingDbContext context, OrganizationService organizationService)
     {
         _context = context;
         _organizationService = organizationService;

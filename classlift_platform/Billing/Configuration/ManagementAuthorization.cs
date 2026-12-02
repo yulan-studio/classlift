@@ -24,8 +24,8 @@ public static class ManagementAuthorization
                     "OrganizationDashboard",
                     "OrganizationInvoice",
                     "OrganizationPayment",
-                    "OrganizationAddOnPage",
-                    "OrganizationAddOn"
+                    "OrganizationAddOns",
+                    "OrganizationAddOnsApi"
                 };
 
                 return context.User.Identity?.IsAuthenticated == true &&
