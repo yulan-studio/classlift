@@ -1,29 +1,34 @@
 using Billing.Configuration;
 using Billing.Constants;
 using Billing.Data;
+using Billing.Services.Billing;
+using Billing.Services.Integrations;
 using Billing.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
-using Billing.Services.Integrations;
-using Billing.Services.Billing;
-using PlatformInvoiceService = Billing.Services.Billing.InvoiceService;
-using QRCoder;
 using Stripe;
+using PlatformInvoiceService = Billing.Services.Billing.InvoiceService;
 
 namespace Billing.Controllers;
 
 [Authorize(Policy = OrganizationAuthorization.Policy)]
 [Route("organization")]
-public sealed class OrganizationPortalController : Controller
+public sealed class OrganizationPlanChangeController : Controller
 {
     private readonly BillingDbContext _context;
     private readonly StripeService _stripe;
     private readonly PlatformInvoiceService _invoices;
     private readonly OrganizationService _organizationService;
 
-    public OrganizationPortalController(BillingDbContext context, StripeService stripe, PlatformInvoiceService invoices, OrganizationService organizationService)
-    { _context = context; _stripe = stripe; _invoices = invoices; _organizationService = organizationService; }
+    public OrganizationPlanChangeController(BillingDbContext context, StripeService stripe,
+        PlatformInvoiceService invoices, OrganizationService organizationService)
+    {
+        _context = context;
+        _stripe = stripe;
+        _invoices = invoices;
+        _organizationService = organizationService;
+    }
 
     [HttpPost("cancel")]
     [ValidateAntiForgeryToken]
@@ -42,11 +47,9 @@ public sealed class OrganizationPortalController : Controller
         }
         catch (InvalidOperationException ex)
         {
-            // Business validation failures should return to the billing page
-            // with a readable message instead of becoming an error page.
             TempData["Error"] = ex.Message;
         }
-        return RedirectToAction(nameof(Index));
+        return Redirect("/organization/plan");
     }
 
     [HttpGet("change-plan")]
@@ -58,19 +61,19 @@ public sealed class OrganizationPortalController : Controller
             .SingleOrDefaultAsync(o => o.OrganizationId == organizationId, cancellationToken);
         if (organization == null) return NotFound();
         var current = await _context.OrganizationSubscriptions.Include(s => s.Plan)
-            .Where(s => s.OrganizationId == organizationId && (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
+            .Where(s => s.OrganizationId == organizationId &&
+                        (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
             .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(cancellationToken);
-        var coachCount = await _invoices.GetCoachCountAsync(organizationId.Value);
         var pending = await _context.PendingPlanChanges.Include(p => p.RequestedPlan)
             .Where(p => p.OrganizationId == organizationId &&
                         (p.Status == "PendingPayment" || p.Status == "PlanSelected"))
             .OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync(cancellationToken);
         return View("~/Views/Organization/ChangePlan/Index.cshtml", new OrganizationPlanViewModel
         {
-            Organization = organization,
-            CurrentSubscription = current,
-            Plans = await _context.Subscriptionplans.Where(p => p.IsActive).OrderBy(p => p.PricePerCoach).ToListAsync(cancellationToken),
-            CoachCount = coachCount,
+            Organization = organization, CurrentSubscription = current,
+            Plans = await _context.Subscriptionplans.Where(p => p.IsActive)
+                .OrderBy(p => p.PricePerCoach).ToListAsync(cancellationToken),
+            CoachCount = await _invoices.GetCoachCountAsync(organizationId.Value),
             PendingChange = pending
         });
     }
@@ -83,47 +86,34 @@ public sealed class OrganizationPortalController : Controller
         if (organizationId == null) return Forbid();
         try
         {
-            var currentSubscription = await _context.OrganizationSubscriptions
+            var current = await _context.OrganizationSubscriptions
                 .Where(s => s.OrganizationId == organizationId &&
                             (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
-                .OrderByDescending(s => s.CreatedAt)
-                .FirstOrDefaultAsync(cancellationToken);
-            if (currentSubscription?.CancelAtPeriodEnd == true)
+                .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+            if (current?.CancelAtPeriodEnd == true)
             {
                 TempData["Error"] = "Plan changes are unavailable because cancellation has already been scheduled for the end of the current billing period.";
                 return RedirectToAction(nameof(Plan));
             }
-            if (currentSubscription != null && !string.IsNullOrWhiteSpace(currentSubscription.StripeSubscriptionId))
+            if (current != null && !string.IsNullOrWhiteSpace(current.StripeSubscriptionId))
             {
-                // Existing Stripe subscription: update it in place so Stripe
-                // preserves the billing cycle and calculates proration.
-                // This path must not create a second subscription.
-                var coachCount = Math.Max(1, await _invoices.GetCoachCountAsync(organizationId.Value));
-                await _stripe.ChangePlanSubscriptionAsync(
-                    currentSubscription, planId, coachCount, cancellationToken);
+                await _stripe.ChangePlanSubscriptionAsync(current, planId,
+                    Math.Max(1, await _invoices.GetCoachCountAsync(organizationId.Value)), cancellationToken);
                 TempData["Success"] = "Plan changed successfully. Stripe applied the prorated adjustment.";
                 return RedirectToAction(nameof(Plan));
             }
-
-            // Initial purchase or legacy local subscription without a Stripe
-            // ID: use the original Checkout flow. The subscription is created
-            // and the local record is finalized by Stripe webhooks.
-            var url = await _stripe.CreatePlanCheckoutSessionAsync(
-                organizationId.Value,
-                planId,
-                cancellationToken: cancellationToken);
-            return Redirect(url);
+            return Redirect(await _stripe.CreatePlanCheckoutSessionAsync(organizationId.Value, planId,
+                cancellationToken: cancellationToken));
         }
         catch (InvalidOperationException ex)
         {
             TempData["Error"] = ex.Message;
-            return RedirectToAction(nameof(Plan));
         }
         catch (StripeException)
         {
             TempData["Error"] = "Stripe could not create the Plan payment session. Please try again.";
-            return RedirectToAction(nameof(Plan));
         }
+        return RedirectToAction(nameof(Plan));
     }
 
     [HttpPost("change-plan/pending-payment")]
@@ -134,23 +124,15 @@ public sealed class OrganizationPortalController : Controller
         if (organizationId == null) return Forbid();
         var pending = await _context.PendingPlanChanges
             .Where(p => p.OrganizationId == organizationId && p.Status == "PendingPayment")
-            .OrderByDescending(p => p.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
+            .OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync(cancellationToken);
         if (pending == null || string.IsNullOrWhiteSpace(pending.StripeCheckoutSessionId))
         {
             TempData["Error"] = "The pending Plan payment could not be found.";
             return RedirectToAction(nameof(Plan));
         }
-
         string? checkoutUrl;
-        try
-        {
-            checkoutUrl = await _stripe.GetCheckoutUrlAsync(pending.StripeCheckoutSessionId, cancellationToken);
-        }
-        catch (StripeException)
-        {
-            checkoutUrl = null;
-        }
+        try { checkoutUrl = await _stripe.GetCheckoutUrlAsync(pending.StripeCheckoutSessionId, cancellationToken); }
+        catch (StripeException) { checkoutUrl = null; }
         if (string.IsNullOrWhiteSpace(checkoutUrl))
         {
             TempData["Error"] = "The pending Stripe Checkout session is no longer available. Please start a new Plan change.";
@@ -158,7 +140,6 @@ public sealed class OrganizationPortalController : Controller
             await _context.SaveChangesAsync(cancellationToken);
             return RedirectToAction(nameof(Plan));
         }
-
         return Redirect(checkoutUrl);
     }
 
@@ -168,21 +149,16 @@ public sealed class OrganizationPortalController : Controller
     {
         var organizationId = await GetOrganizationIdAsync(cancellationToken);
         if (organizationId == null) return Forbid();
-
         var pendingChanges = await _context.PendingPlanChanges
             .Where(p => p.OrganizationId == organizationId && p.Status == "PendingPayment")
             .ToListAsync(cancellationToken);
-        if (pendingChanges.Count > 0)
+        var now = DateTime.UtcNow;
+        foreach (var pending in pendingChanges)
         {
-            var now = DateTime.UtcNow;
-            foreach (var pending in pendingChanges)
-            {
-                pending.Status = "Cancelled";
-                pending.ExpiresAt ??= now;
-            }
-            await _context.SaveChangesAsync(cancellationToken);
+            pending.Status = "Cancelled";
+            pending.ExpiresAt ??= now;
         }
-
+        if (pendingChanges.Count > 0) await _context.SaveChangesAsync(cancellationToken);
         return RedirectToAction(nameof(Plan));
     }
 
@@ -200,5 +176,4 @@ public sealed class OrganizationPortalController : Controller
         return await _context.OrganizationAdmins.Where(a => a.UserId == userId && a.IsActive)
             .Select(a => (int?)a.OrganizationId).FirstOrDefaultAsync(cancellationToken);
     }
-
 }

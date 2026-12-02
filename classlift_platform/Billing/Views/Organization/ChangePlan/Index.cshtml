@@ -37,7 +37,7 @@
         else
         {
             <text>A payment is pending for <strong>@Model.PendingChange.RequestedPlan.PlanName</strong>. Please complete that payment before creating another Plan change.</text>
-            <form asp-action="ResumePendingPlanPayment" method="post" class="d-inline ms-2">
+            <form asp-controller="OrganizationPlanChange" asp-action="ResumePendingPlanPayment" method="post" class="d-inline ms-2">
                 @Html.AntiForgeryToken()
                 <button class="btn btn-warning btn-sm">Complete pending payment</button>
             </form>
@@ -79,7 +79,7 @@
                       (Model.PendingChange.Status == "PlanSelected" && Model.PendingChange.RequestedPlanId == plan.PlanId)) &&
                      Model.CurrentSubscription?.PlanId != plan.PlanId)
             {
-                <form asp-action="PlanCheckout" method="post">
+                <form asp-controller="OrganizationPlanChange" asp-action="PlanCheckout" method="post">
                     @Html.AntiForgeryToken()
                     <input type="hidden" name="planId" value="@plan.PlanId" />
                     <button class="btn btn-primary">Review and change plan</button>
