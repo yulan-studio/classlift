@@ -1,6 +1,8 @@
 using Billing.Configuration;
 using Billing.Data;
+using Billing.Constants;
 using Billing.Services.Billing;
+using Billing.ViewModels;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -30,6 +32,64 @@ public sealed class OrganizationAddOnPageController : Controller
             return Forbid();
 
         return View("~/Views/Organization/AddOns/ActivityManagement.cshtml");
+    }
+
+    [HttpGet("")]
+    public async Task<IActionResult> AddOns(CancellationToken cancellationToken)
+    {
+        var organizationId = await GetOrganizationIdAsync(cancellationToken);
+        if (organizationId == null) return Forbid();
+
+        var organization = await _context.Organizations.Include(o => o.CurrentPlan)
+            .FirstOrDefaultAsync(o => o.OrganizationId == organizationId, cancellationToken);
+        if (organization == null) return NotFound();
+
+        var subscription = await _context.OrganizationSubscriptions.Include(s => s.Plan)
+            .Where(s => s.OrganizationId == organizationId)
+            .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(cancellationToken);
+        var addOnInvoices = await _context.AddOnInvoices.Include(i => i.AddOn)
+            .Where(i => i.OrganizationId == organizationId)
+            .OrderByDescending(i => i.CreatedAt).ToListAsync(cancellationToken);
+        var addOns = await _context.AddOns.AsNoTracking().Where(a => a.IsActive)
+            .Select(a => new
+            {
+                AddOn = a,
+                IsEligible = subscription != null && _context.PlanAddOnEligibilities.Any(e =>
+                    e.PlanId == subscription.PlanId && e.AddOnId == a.AddOnId && e.IsEligible)
+            }).ToListAsync(cancellationToken);
+        var activeAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions
+            .Where(s => s.OrganizationId == organizationId &&
+                (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
+            .ToDictionaryAsync(s => s.AddOnId, cancellationToken);
+        var cancelledAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions.Include(s => s.AddOn)
+            .Where(s => s.OrganizationId == organizationId && s.Status == AddOnStatus.Active && s.CancelAtPeriodEnd)
+            .ToListAsync(cancellationToken);
+
+        return View("~/Views/Organization/AddOns/Index.cshtml", new OrganizationAddOnsViewModel
+        {
+            Organization = organization,
+            AddOnInvoices = addOnInvoices,
+            AddOns = addOns.Where(item => item.IsEligible || activeAddOnSubscriptions.ContainsKey(item.AddOn.AddOnId))
+                .Select(item => new OrganizationAddOnViewModel
+                {
+                    SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var sub)
+                        ? sub.OrganizationAddOnSubscriptionId : null,
+                    AddOnKey = item.AddOn.AddOnKey, Name = item.AddOn.Name,
+                    Status = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out sub)
+                        ? sub.Status : "Not purchased",
+                    IsEligible = item.IsEligible, CancelAtPeriodEnd = sub?.CancelAtPeriodEnd == true,
+                    CurrentPeriodEnd = sub?.CurrentPeriodEnd,
+                    ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
+                        ? "/organization/addons/activity-management" : "/organization/plan"
+                }).ToList(),
+            CancelledAddOns = cancelledAddOnSubscriptions.Select(sub => new OrganizationAddOnViewModel
+            {
+                AddOnKey = sub.AddOn.AddOnKey, Name = sub.AddOn.Name, Status = sub.Status,
+                CancelAtPeriodEnd = true, CurrentPeriodEnd = sub.CurrentPeriodEnd,
+                ManagementUrl = sub.AddOn.AddOnKey == FeatureKeys.ActivityManagement
+                    ? "/organization/addons/activity-management" : "/organization/plan"
+            }).ToList()
+        });
     }
 
     [HttpPost("{subscriptionId:int}/cancel")]
