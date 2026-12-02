@@ -50,38 +50,6 @@ public sealed class OrganizationPortalController : Controller
         return RedirectToAction(nameof(Index));
     }
 
-    /// <summary>
-    /// 机构管理员取消一个 Add-on，并安排在当前 Stripe 计费周期结束时生效。
-    /// </summary>
-    [HttpPost("addons/{subscriptionId:int}/cancel")]
-    [ValidateAntiForgeryToken]
-    public async Task<IActionResult> CancelAddOn(
-        int subscriptionId,
-        CancellationToken cancellationToken)
-    {
-        var organizationId = await GetOrganizationIdAsync(cancellationToken);
-        if (organizationId == null) return Forbid();
-
-        try
-        {
-            // 只安排当前 Add-on 在周期结束时取消，不影响 Plan 或其他 Add-on；
-            // 最终本地取消状态由 Stripe Webhook 确认。
-            await _organizationService.RequestOrganizationAddOnCancellationAsync(
-                organizationId.Value, subscriptionId, cancellationToken);
-            TempData["Success"] = "This Add-on will be cancelled at the end of the current billing period.";
-        }
-        catch (InvalidOperationException ex)
-        {
-            TempData["Error"] = ex.Message;
-        }
-        catch (StripeException)
-        {
-            TempData["Error"] = "Stripe could not schedule this Add-on cancellation. Please try again.";
-        }
-
-        return RedirectToAction(nameof(Index));
-    }
-
     [HttpGet("change-plan")]
     public async Task<IActionResult> Plan(CancellationToken cancellationToken)
     {
@@ -332,12 +300,6 @@ public sealed class OrganizationPortalController : Controller
             .OrderByDescending(p => p.PaymentDate)
             .ToListAsync(cancellationToken);
 
-        var addOnInvoices = await _context.AddOnInvoices
-            .Include(i => i.AddOn)
-            .Where(i => i.OrganizationId == organizationId)
-            .OrderByDescending(i => i.CreatedAt)
-            .ToListAsync(cancellationToken);
-
         var subscription = await _context.OrganizationSubscriptions
             .Include(s => s.Plan)
             .Where(s => s.OrganizationId == organizationId)
@@ -350,25 +312,6 @@ public sealed class OrganizationPortalController : Controller
                         (p.Status == "PlanSelected" || p.Status == "PendingPayment"))
             .OrderByDescending(p => p.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
-
-        var addOns = await _context.AddOns
-            .AsNoTracking()
-            .Where(a => a.IsActive)
-            .Select(a => new
-            {
-                AddOn = a,
-                IsEligible = subscription != null && _context.PlanAddOnEligibilities.Any(e =>
-                    e.PlanId == subscription.PlanId && e.AddOnId == a.AddOnId && e.IsEligible),
-                IsActive = _context.OrganizationAddOnSubscriptions.Any(s =>
-                    s.OrganizationId == organizationId && s.AddOnId == a.AddOnId &&
-                    s.Status == AddOnStatus.Active)
-            })
-            .ToListAsync(cancellationToken);
-
-        var activeAddOnSubscriptions = await _context.OrganizationAddOnSubscriptions
-            .Where(s => s.OrganizationId == organizationId &&
-                        (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue))
-            .ToDictionaryAsync(s => s.AddOnId, cancellationToken);
 
         // A plan may be cancelled at period end only after every subscribed
         // add-on is also cancelled at period end (or is no longer active).
@@ -385,30 +328,10 @@ public sealed class OrganizationPortalController : Controller
             Organization = organization,
             Invoices = invoices,
             Payments = payments,
-            AddOnInvoices = addOnInvoices,
             CurrentSubscription = subscription,
             PendingPlan = pendingPlan,
             HasActiveAddOns = hasActiveAddOns,
-            HasStripePlanSubscription = !string.IsNullOrWhiteSpace(subscription?.StripeSubscriptionId),
-            AddOns = addOns
-                .Where(item => item.IsEligible || activeAddOnSubscriptions.ContainsKey(item.AddOn.AddOnId))
-                .Select(item => new OrganizationAddOnViewModel
-            {
-                SubscriptionId = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out var addOnSubscription)
-                    ? addOnSubscription.OrganizationAddOnSubscriptionId
-                    : null,
-                AddOnKey = item.AddOn.AddOnKey,
-                Name = item.AddOn.Name,
-                Status = activeAddOnSubscriptions.TryGetValue(item.AddOn.AddOnId, out addOnSubscription)
-                    ? addOnSubscription.Status
-                    : "Not purchased",
-                IsEligible = item.IsEligible,
-                CancelAtPeriodEnd = addOnSubscription?.CancelAtPeriodEnd == true,
-                CurrentPeriodEnd = addOnSubscription?.CurrentPeriodEnd,
-                ManagementUrl = item.AddOn.AddOnKey == FeatureKeys.ActivityManagement
-                    ? "/organization/addons/activity-management"
-                    : "/organization/plan"
-            }).ToList()
+            HasStripePlanSubscription = !string.IsNullOrWhiteSpace(subscription?.StripeSubscriptionId)
         });
     }
 
