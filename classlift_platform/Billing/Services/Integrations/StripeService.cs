@@ -437,9 +437,6 @@ public sealed class StripeService
             throw new InvalidOperationException("Pending Plan change was not found for the Stripe Checkout session.");
 
         var now = DateTime.UtcNow;
-        var isInitialAddOnSubscription = session.Metadata.TryGetValue(
-            "is_initial_addon_subscription", out var initialValue) &&
-            bool.TryParse(initialValue, out var initial) && initial;
         var stripeCurrentPeriodEnd = await GetStripeCurrentPeriodEndAsync(
             session.SubscriptionId,
             cancellationToken);
@@ -884,6 +881,9 @@ public sealed class StripeService
             return;
 
         var now = DateTime.UtcNow;
+        var isInitialAddOnSubscription = session.Metadata.TryGetValue(
+            "is_initial_addon_subscription", out var addOnInitialValue) &&
+            bool.TryParse(addOnInitialValue, out var addOnInitial) && addOnInitial;
         var stripeCurrentPeriodEnd = await GetStripeCurrentPeriodEndAsync(
             session.SubscriptionId,
             cancellationToken);
