@@ -21,10 +21,9 @@ public sealed class OrganizationPortalController : Controller
     private readonly StripeService _stripe;
     private readonly PlatformInvoiceService _invoices;
     private readonly OrganizationService _organizationService;
-    private readonly FeatureAccessService _featureAccessService;
 
-    public OrganizationPortalController(BillingDbContext context, StripeService stripe, PlatformInvoiceService invoices, OrganizationService organizationService, FeatureAccessService featureAccessService)
-    { _context = context; _stripe = stripe; _invoices = invoices; _organizationService = organizationService; _featureAccessService = featureAccessService; }
+    public OrganizationPortalController(BillingDbContext context, StripeService stripe, PlatformInvoiceService invoices, OrganizationService organizationService)
+    { _context = context; _stripe = stripe; _invoices = invoices; _organizationService = organizationService; }
 
     [HttpPost("cancel")]
     [ValidateAntiForgeryToken]
@@ -74,63 +73,6 @@ public sealed class OrganizationPortalController : Controller
             CoachCount = coachCount,
             PendingChange = pending
         });
-    }
-
-    [HttpGet("dashboard")]
-    public async Task<IActionResult> Dashboard(CancellationToken cancellationToken)
-    {
-        var organizationId = await GetOrganizationIdAsync(cancellationToken);
-        if (organizationId == null) return Forbid();
-
-        var organization = await _context.Organizations.AsNoTracking()
-            .SingleOrDefaultAsync(o => o.OrganizationId == organizationId, cancellationToken);
-        if (organization == null) return NotFound();
-
-        var featureContext = await _featureAccessService.GetFeatureContextAsync(organizationId.Value);
-        var subscription = await _context.OrganizationSubscriptions
-            .Include(s => s.Plan)
-            .Where(s => s.OrganizationId == organizationId &&
-                        (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
-            .OrderByDescending(s => s.CreatedAt)
-            .FirstOrDefaultAsync(cancellationToken);
-        var allFeatures = await _context.Features.OrderBy(f => f.FeatureName).ToListAsync(cancellationToken);
-        var planFeatureIds = subscription == null ? new HashSet<int>() :
-            (await _context.Planfeatures.Where(p => p.PlanId == subscription.PlanId).Select(p => p.FeatureId).ToListAsync(cancellationToken)).ToHashSet();
-        var settings = await _context.OrganizationFeatureSettings
-            .Where(s => s.OrganizationId == organizationId.Value)
-            .ToDictionaryAsync(s => s.FeatureId, s => s.IsEnabled, cancellationToken);
-
-        var dashboardModel = new FeatureAccessAdminViewModel
-        {
-            OrganizationName = organization.OrganizationName,
-            PlanName = featureContext?.PlanName ?? "No active subscription",
-            IncludedFeatures = allFeatures.Where(f => planFeatureIds.Contains(f.FeatureId)).Select(f => new FeatureAccessItem
-            {
-                FeatureName = f.FeatureName, FeatureKey = f.FeatureKey,
-                Description = f.Description ?? "",
-                IsOrganizationConfigurable = f.IsOrganizationConfigurable,
-                IsEnabled = !f.IsOrganizationConfigurable || !settings.TryGetValue(f.FeatureId, out var enabled) || enabled
-            }).ToList(),
-            ExcludedFeatures = await _context.Planfeatures.Include(p => p.Plan).Include(p => p.Feature)
-                .Where(p => !planFeatureIds.Contains(p.FeatureId))
-                .OrderBy(p => p.Plan.PricePerCoach).ThenBy(p => p.Plan.PlanName).ThenBy(p => p.Feature.FeatureName)
-                .Select(p => new FeatureAccessItem { PlanName = p.Plan.PlanName, FeatureName = p.Feature.FeatureName, FeatureKey = p.Feature.FeatureKey, Description = p.Feature.Description ?? "" })
-                .ToListAsync(cancellationToken),
-            EligibleAddOns = subscription == null ? new List<OrganizationAddOnAccessItem>() :
-                await _context.PlanAddOnEligibilities.Include(e => e.AddOn)
-                    .Where(e => e.PlanId == subscription.PlanId && e.IsEligible && e.AddOn.IsActive)
-                    .OrderBy(e => e.AddOn.Name)
-                    .Select(e => new OrganizationAddOnAccessItem
-                    {
-                        AddOnName = e.AddOn.Name, AddOnKey = e.AddOn.AddOnKey,
-                        Description = e.AddOn.Description ?? "",
-                        MonthlyPrice = e.AddOn.MonthlyPrice, Currency = e.AddOn.Currency,
-                        Status = _context.OrganizationAddOnSubscriptions.Any(s => s.OrganizationId == organizationId.Value && s.AddOnId == e.AddOnId &&
-                            (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial || s.Status == AddOnStatus.PastDue)) ? "Active" : "Eligible to purchase"
-                    }).ToListAsync(cancellationToken)
-        };
-
-        return View("~/Views/Organization/Dashboard/Index.cshtml", dashboardModel);
     }
 
     [HttpGet("payment")]
