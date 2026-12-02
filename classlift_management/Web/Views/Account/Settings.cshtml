@@ -133,6 +133,18 @@
                     processData: false,
                     contentType: false,
                     success: function (html) {
+                        var activeTabUrl = $(".settings-tabs .nav-link.active").attr("data-url");
+                        var isFeatureSettingsUpdate = activeTabUrl === "/Account/FeatureSettings"
+                            && form.attr("action") === "/Account/FeatureSettings";
+
+                        // Feature dependencies are resolved when the tenant is loaded for a request.
+                        // Reload this tab after an update so dependent switches immediately reflect
+                        // the newly saved feature state instead of showing stale markup.
+                        if (isFeatureSettingsUpdate) {
+                            loadTab($(".settings-tabs .nav-link.active"));
+                            return;
+                        }
+
                         $("#contentArea").html(html);
                         var updatedLogo = $("#contentArea [data-updated-logo-url]").attr("data-updated-logo-url");
                         if (updatedLogo) {
