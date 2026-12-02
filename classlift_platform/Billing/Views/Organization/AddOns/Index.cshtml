@@ -37,7 +37,7 @@
                         <td>@(addOn.CurrentPeriodEnd?.ToLocalTime().ToString("yyyy-MM-dd") ?? "-")</td>
                         <td>
                             <a class="btn btn-outline-primary btn-sm" href="@addOn.ManagementUrl">
-                                @(addOn.Status == "Not purchased" ? "Purchase" : "Details")
+                                @(addOn.Status == "Not purchased" ? "Learn More" : "Details")
                             </a>
                         </td>
                     </tr>
