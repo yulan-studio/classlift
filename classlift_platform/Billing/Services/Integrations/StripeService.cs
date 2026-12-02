@@ -327,6 +327,15 @@ public sealed class StripeService
         if (alreadySubscribed)
             throw new InvalidOperationException($"The '{addOn.Name}' add-on is already active for this organization.");
 
+        // Trial eligibility is independent for each add-on. Historical records
+        // count even when the previous subscription was cancelled or expired;
+        // only the first subscription for this organization/add-on gets a trial.
+        var hasPurchasedThisAddOn = await _db.OrganizationAddOnSubscriptions.AnyAsync(s =>
+            s.OrganizationId == organizationId &&
+            s.AddOnId == addOn.AddOnId,
+            cancellationToken);
+        var isInitialAddOnSubscription = !hasPurchasedThisAddOn;
+
         StripeConfiguration.ApiKey = _settings.SecretKey;
         var baseUrl = baseUri.ToString().TrimEnd('/');
         // Add-on key 是数据库中的稳定标识（activity_management），而页面路由使用
@@ -335,27 +344,28 @@ public sealed class StripeService
         var addOnPageSlug = addOn.AddOnKey == FeatureKeys.ActivityManagement
             ? "activity-management"
             : Uri.EscapeDataString(addOn.AddOnKey);
+        var metadata = new Dictionary<string, string>
+        {
+            ["billing_scope"] = BillingScope.AddOn,
+            ["organization_id"] = organizationId.ToString(),
+            ["addon_key"] = addOn.AddOnKey,
+            ["is_initial_addon_subscription"] = isInitialAddOnSubscription.ToString().ToLowerInvariant()
+        };
+        var subscriptionData = new SessionSubscriptionDataOptions
+        {
+            Metadata = new Dictionary<string, string>(metadata)
+        };
+        if (isInitialAddOnSubscription)
+            subscriptionData.TrialPeriodDays = 30;
+
         var session = await new SessionService().CreateAsync(new SessionCreateOptions
         {
             Mode = "subscription",
             SuccessUrl = $"{baseUrl}/organization/addons/{addOnPageSlug}?payment=success",
             CancelUrl = $"{baseUrl}/organization/addons/{addOnPageSlug}?payment=cancelled",
             ClientReferenceId = $"organization:{organizationId}:addon:{addOn.AddOnKey}",
-            Metadata = new Dictionary<string, string>
-            {
-                ["billing_scope"] = BillingScope.AddOn,
-                ["organization_id"] = organizationId.ToString(),
-                ["addon_key"] = addOn.AddOnKey
-            },
-            SubscriptionData = new SessionSubscriptionDataOptions
-            {
-                Metadata = new Dictionary<string, string>
-                {
-                    ["billing_scope"] = BillingScope.AddOn,
-                    ["organization_id"] = organizationId.ToString(),
-                    ["addon_key"] = addOn.AddOnKey
-                }
-            },
+            Metadata = metadata,
+            SubscriptionData = subscriptionData,
             LineItems = new List<SessionLineItemOptions>
             {
                 new()
@@ -427,6 +437,9 @@ public sealed class StripeService
             throw new InvalidOperationException("Pending Plan change was not found for the Stripe Checkout session.");
 
         var now = DateTime.UtcNow;
+        var isInitialAddOnSubscription = session.Metadata.TryGetValue(
+            "is_initial_addon_subscription", out var initialValue) &&
+            bool.TryParse(initialValue, out var initial) && initial;
         var stripeCurrentPeriodEnd = await GetStripeCurrentPeriodEndAsync(
             session.SubscriptionId,
             cancellationToken);
@@ -878,7 +891,7 @@ public sealed class StripeService
         {
             OrganizationId = organizationId,
             AddOnId = addOn.AddOnId,
-            Status = AddOnStatus.Active,
+            Status = isInitialAddOnSubscription ? AddOnStatus.Trial : AddOnStatus.Active,
             StartDate = now,
             // 首次创建时直接保存 Stripe 的周期结束时间；只有 Stripe 没有返回时
             // 才使用临时兜底值，后续 Webhook 会再次同步真实值。

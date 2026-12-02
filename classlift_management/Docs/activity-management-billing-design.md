@@ -70,6 +70,15 @@ BillingCycle
 
 Platform/Billing owns the add-on price, invoices, payment status, renewal, cancellation, and grace-period rules.
 
+### Add-on Trial eligibility
+
+Trial eligibility is evaluated independently for each Add-on:
+
+- The first subscription record for a specific organization and Add-on receives a 30-day Stripe Trial.
+- A previous Plan subscription or a previous subscription to another Add-on does not consume this Add-on's Trial.
+- A later subscription to the same Add-on does not receive another Trial, even if the earlier subscription was cancelled or expired.
+- Platform/Billing must use historical `OrganizationAddOnSubscriptions` records when deciding eligibility; it must not base the decision only on the currently active subscription.
+
 ## Entitlement calculation
 
 Platform/Billing should calculate the final entitlement as follows:
