@@ -39,7 +39,7 @@ public class AccountController : Controller
             if (user != null && await _userManager!.IsInRoleAsync(user, "OrganizationAdmin") &&
                 !await _userManager.IsInRoleAsync(user, "Admin"))
             {
-                return RedirectToAction("Index", "OrganizationPortal");
+                return RedirectToAction("Plan", "OrganizationPlan");
             }
 
             return RedirectToAction("Index", "Dashboard");

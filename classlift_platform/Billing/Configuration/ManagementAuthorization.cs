@@ -19,7 +19,11 @@ public static class ManagementAuthorization
 
                 var organizationControllers = new[]
                 {
-                    "OrganizationPortal",
+                    "OrganizationPlan",
+                    "OrganizationPlanChange",
+                    "OrganizationDashboard",
+                    "OrganizationInvoice",
+                    "OrganizationPayment",
                     "OrganizationAddOnPage",
                     "OrganizationAddOn"
                 };
