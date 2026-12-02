@@ -107,6 +107,20 @@ namespace Billing.Services.Provisioning
                 _context.Organizations.Add(organization);
                 await _context.SaveChangesAsync();
 
+                // 保存管理员选择的初始 Plan，但不创建正式 subscription、invoice
+                // 或 CurrentPlan。付款成功后由 Stripe webhook 完成正式激活。
+                _context.PendingPlanChanges.Add(new PendingPlanChange
+                {
+                    OrganizationId = organization.OrganizationId,
+                    RequestedPlanId = model.PlanId,
+                    CoachCount = 0,
+                    MonthlyAmount = 0m,
+                    Status = "PlanSelected",
+                    CreatedAt = DateTime.UtcNow,
+                    ExpiresAt = DateTime.UtcNow.AddDays(30)
+                });
+                await _context.SaveChangesAsync();
+
                 // 2. Generate database name
 
                 var databaseName = GenerateDatabaseName(model.Subdomain);

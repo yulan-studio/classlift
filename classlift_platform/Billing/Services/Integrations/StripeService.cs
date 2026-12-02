@@ -15,6 +15,15 @@ namespace Billing.Services.Integrations;
 
 public sealed class StripeService
 {
+    // Stripe 是付款和订阅状态的最终来源；本地数据库只保存同步后的业务状态。
+    // 初始购买和 Add-on 购买都先经过 Checkout，不能在创建 Checkout 时提前把
+    // Organization、Subscription 或 Invoice 标记为已付款。
+    //
+    // 主要 Webhook 分工：
+    // - checkout.session.completed：建立本地 Subscription，并激活 Plan/Add-on。
+    // - invoice.paid：建立或更新本地 Invoice/Payment，并恢复 PastDue 状态。
+    // - invoice.payment_failed：建立或更新 Overdue Invoice，并开始 Grace Period。
+    // - customer.subscription.updated/deleted：同步取消和周期信息。
     private readonly BillingDbContext _db;
     private readonly StripeSettings _settings;
     private readonly PaymentService _payments;
@@ -143,20 +152,37 @@ public sealed class StripeService
         // 已有 Active/Trial subscription 的机构执行 Change Plan 时不重新开始 Trial。
         var isInitialSubscription = existing == null;
         var trialPeriodDays = isInitialSubscription ? 30 : 0;
-        var pendingChange = new PendingPlanChange
+
+        // 创建机构时产生的 PlanSelected 记录表示“管理员选了初始 Plan”，
+        // 还不是付款记录。这里把它转成 PendingPayment，并绑定新的 Checkout
+        // Session；付款成功前仍然不设置 Organization.CurrentPlanId。
+        var pendingChange = await _db.PendingPlanChanges
+            .Where(p => p.OrganizationId == organizationId &&
+                        p.RequestedPlanId == planId &&
+                        p.Status == "PlanSelected")
+            .OrderByDescending(p => p.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (pendingChange == null)
         {
-            OrganizationId = organizationId,
-            CurrentPlanId = existing?.PlanId,
-            RequestedPlanId = planId,
-            CoachCount = coachCount,
-            MonthlyAmount = plan.PricePerCoach * coachCount,
-            Status = "PendingPayment",
-            // 记录是哪位 ClassLift 管理员发起了后台协助付款；机构管理员自助购买时为空。
-            CreatedByUserId = createdByUserId,
-            CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.AddDays(1)
-        };
-        _db.PendingPlanChanges.Add(pendingChange);
+            pendingChange = new PendingPlanChange
+            {
+                OrganizationId = organizationId,
+                CurrentPlanId = existing?.PlanId,
+                RequestedPlanId = planId,
+                CreatedAt = DateTime.UtcNow
+            };
+            _db.PendingPlanChanges.Add(pendingChange);
+        }
+
+        pendingChange.CurrentPlanId = existing?.PlanId;
+        pendingChange.CoachCount = coachCount;
+        pendingChange.MonthlyAmount = plan.PricePerCoach * coachCount;
+        pendingChange.Status = "PendingPayment";
+        // 记录是哪位 ClassLift 管理员发起了后台协助付款；机构管理员自助购买时为空。
+        pendingChange.CreatedByUserId = createdByUserId;
+        pendingChange.CreatedAt = DateTime.UtcNow;
+        pendingChange.ExpiresAt = DateTime.UtcNow.AddDays(1);
         await _db.SaveChangesAsync(cancellationToken);
 
         StripeConfiguration.ApiKey = _settings.SecretKey;
@@ -354,6 +380,9 @@ public sealed class StripeService
 
     public async Task ProcessPlanInvoiceCheckoutCompletedAsync(Session session, CancellationToken cancellationToken = default)
     {
+        // 这是给“已有本地 Invoice 的一次性付款”使用的兼容入口。
+        // 初始 Plan subscription 不走这里；初始 subscription 的本地 Invoice
+        // 由下面的 invoice.paid webhook 处理。
         var rawId = session.Metadata.TryGetValue("invoice_id", out var metadataId) ? metadataId : session.ClientReferenceId;
         if (!int.TryParse(rawId, out var invoiceId)) throw new InvalidOperationException("Stripe session is missing invoice metadata.");
         var invoice = await _db.Invoices.Include(i => i.Payments).SingleOrDefaultAsync(i => i.InvoiceId == invoiceId, cancellationToken);
@@ -650,6 +679,9 @@ public sealed class StripeService
     /// <summary>Plan 自动续费失败时暂停本地订阅，阻止继续使用需付费功能。</summary>
     public async Task ProcessPlanRecurringInvoicePaymentFailedAsync(Stripe.Invoice invoice, CancellationToken cancellationToken = default)
     {
+        // Stripe 已经确认本次 subscription invoice 付款失败。
+        // 这里不重新向 Stripe 收款，也不立即取消 Plan；只把本地状态设为
+        // PastDue/Overdue，并给机构 14 天 Grace Period，之后由管理员处理。
         var subscriptionId = invoice.Parent?.SubscriptionDetails?.SubscriptionId;
         if (string.IsNullOrWhiteSpace(subscriptionId)) return;
         var local = await _db.OrganizationSubscriptions.SingleOrDefaultAsync(
@@ -971,6 +1003,9 @@ public sealed class StripeService
         Stripe.Invoice invoice,
         CancellationToken cancellationToken = default)
     {
+        // Add-on 的付款失败和 Plan 使用同一套 Stripe webhook 流程。
+        // 本地保留 Overdue Invoice 和 14 天 Grace Period；这里不自动取消
+        // Stripe Add-on subscription，最终状态仍以 Stripe webhook 为准。
         var subscriptionId = invoice.Parent?.SubscriptionDetails?.SubscriptionId;
         if (string.IsNullOrWhiteSpace(subscriptionId)) return;
 

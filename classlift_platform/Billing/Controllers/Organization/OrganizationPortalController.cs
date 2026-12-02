@@ -95,7 +95,8 @@ public sealed class OrganizationPortalController : Controller
             .OrderByDescending(s => s.CreatedAt).FirstOrDefaultAsync(cancellationToken);
         var coachCount = await _invoices.GetCoachCountAsync(organizationId.Value);
         var pending = await _context.PendingPlanChanges.Include(p => p.RequestedPlan)
-            .Where(p => p.OrganizationId == organizationId && p.Status == "PendingPayment")
+            .Where(p => p.OrganizationId == organizationId &&
+                        (p.Status == "PendingPayment" || p.Status == "PlanSelected"))
             .OrderByDescending(p => p.CreatedAt).FirstOrDefaultAsync(cancellationToken);
         return View("~/Views/Organization/ChangePlan/Index.cshtml", new OrganizationPlanViewModel
         {

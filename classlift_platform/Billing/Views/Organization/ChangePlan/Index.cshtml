@@ -30,12 +30,18 @@
 @if (Model.PendingChange != null)
 {
     <div class="alert alert-warning">
-        A payment is pending for <strong>@Model.PendingChange.RequestedPlan.PlanName</strong>.
-        Please complete that payment before creating another Plan change.
-        <form asp-action="ResumePendingPlanPayment" method="post" class="d-inline ms-2">
-            @Html.AntiForgeryToken()
-            <button class="btn btn-warning btn-sm">Complete pending payment</button>
-        </form>
+        @if (Model.PendingChange.Status == "PlanSelected")
+        {
+            <text>Plan <strong>@Model.PendingChange.RequestedPlan.PlanName</strong> was selected during organization setup. Complete payment to activate it.</text>
+        }
+        else
+        {
+            <text>A payment is pending for <strong>@Model.PendingChange.RequestedPlan.PlanName</strong>. Please complete that payment before creating another Plan change.</text>
+            <form asp-action="ResumePendingPlanPayment" method="post" class="d-inline ms-2">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-warning btn-sm">Complete pending payment</button>
+            </form>
+        }
         <form action="/organization/change-plan/cancel-pending" method="post" class="d-inline ms-2">
             @Html.AntiForgeryToken()
             <button class="btn btn-outline-secondary btn-sm" type="submit">Cancel pending payment</button>
@@ -69,7 +75,9 @@
             {
                 <button class="btn btn-primary" type="button" disabled>Review and change plan</button>
             }
-            else if (Model.PendingChange == null && Model.CurrentSubscription?.PlanId != plan.PlanId)
+            else if ((Model.PendingChange == null ||
+                      (Model.PendingChange.Status == "PlanSelected" && Model.PendingChange.RequestedPlanId == plan.PlanId)) &&
+                     Model.CurrentSubscription?.PlanId != plan.PlanId)
             {
                 <form asp-action="PlanCheckout" method="post">
                     @Html.AntiForgeryToken()
