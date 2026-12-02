@@ -75,13 +75,6 @@ public sealed class OrganizationPortalController : Controller
         });
     }
 
-    [HttpGet("payment")]
-    public IActionResult Payment(string? payment)
-    {
-        ViewData["PaymentStatus"] = payment;
-        return View("~/Views/Organization/Payment/Index.cshtml");
-    }
-
     [HttpPost("change-plan/checkout")]
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> PlanCheckout(int planId, CancellationToken cancellationToken)
