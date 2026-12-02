@@ -107,7 +107,7 @@
                     <td>
                         @if (invoice.InvoiceStatus == "Overdue" || invoice.InvoiceStatus == "Pending")
                         {
-                            <a asp-action="Invoice" asp-route-id="@invoice.InvoiceId">Details</a>
+                            <a asp-controller="OrganizationInvoice" asp-action="Invoice" asp-route-id="@invoice.InvoiceId">Details</a>
                         }
                     </td>
                 </tr>
