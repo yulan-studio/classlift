@@ -27,7 +27,7 @@
         Plan changes are unavailable because cancellation has already been scheduled for the end of the current billing period.
     </div>
 }
-@if (Model.PendingChange != null)
+@if (Model.PendingChange?.Status == "PendingPayment")
 {
     <div class="alert alert-warning">
         @if (Model.PendingChange.Status == "PlanSelected")

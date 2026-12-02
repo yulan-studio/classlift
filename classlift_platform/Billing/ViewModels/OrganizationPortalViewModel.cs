@@ -9,6 +9,7 @@ public sealed class OrganizationPortalViewModel
     public required IReadOnlyList<Payment> Payments { get; init; }
     public required IReadOnlyList<AddOnInvoice> AddOnInvoices { get; init; }
     public OrganizationSubscription? CurrentSubscription { get; init; }
+    public PendingPlanChange? PendingPlan { get; init; }
     public bool HasActiveAddOns { get; init; }
     public bool HasStripePlanSubscription { get; init; }
     public required IReadOnlyList<OrganizationAddOnViewModel> AddOns { get; init; }

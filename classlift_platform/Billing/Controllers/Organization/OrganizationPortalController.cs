@@ -344,6 +344,13 @@ public sealed class OrganizationPortalController : Controller
             .OrderByDescending(s => s.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
+        var pendingPlan = await _context.PendingPlanChanges
+            .Include(p => p.RequestedPlan)
+            .Where(p => p.OrganizationId == organizationId &&
+                        (p.Status == "PlanSelected" || p.Status == "PendingPayment"))
+            .OrderByDescending(p => p.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+
         var addOns = await _context.AddOns
             .AsNoTracking()
             .Where(a => a.IsActive)
@@ -380,6 +387,7 @@ public sealed class OrganizationPortalController : Controller
             Payments = payments,
             AddOnInvoices = addOnInvoices,
             CurrentSubscription = subscription,
+            PendingPlan = pendingPlan,
             HasActiveAddOns = hasActiveAddOns,
             HasStripePlanSubscription = !string.IsNullOrWhiteSpace(subscription?.StripeSubscriptionId),
             AddOns = addOns

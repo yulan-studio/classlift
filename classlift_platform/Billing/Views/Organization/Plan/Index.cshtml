@@ -51,6 +51,32 @@
     </div>
 }
 
+@if (Model.PendingPlan != null && Model.CurrentSubscription == null)
+{
+    <div class="alert alert-warning d-flex flex-wrap align-items-center gap-2">
+        <span>Plan <strong>@Model.PendingPlan.RequestedPlan.PlanName</strong> was selected during organization setup. Complete payment to activate it.</span>
+        @if (Model.PendingPlan.Status == "PlanSelected")
+        {
+            <form asp-action="PlanCheckout" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="planId" value="@Model.PendingPlan.RequestedPlanId" />
+                <button class="btn btn-warning btn-sm" type="submit">Complete Payment</button>
+            </form>
+        }
+        else
+        {
+            <form asp-action="ResumePendingPlanPayment" method="post" class="d-inline">
+                @Html.AntiForgeryToken()
+                <button class="btn btn-warning btn-sm" type="submit">Complete Payment</button>
+            </form>
+        }
+        <form asp-action="CancelPendingPlanPayment" method="post" class="d-inline">
+            @Html.AntiForgeryToken()
+            <button class="btn btn-outline-secondary btn-sm" type="submit">Cancel pending payment</button>
+        </form>
+    </div>
+}
+
 <div class="row g-3 mb-4 align-items-stretch">
     <div class="col-12 plan-summary-column"><div class="card card-body h-100"><small class="text-muted">Plan</small><div class="d-flex align-items-center gap-2"><strong>@(Model.CurrentSubscription?.Plan?.PlanName ?? "No active plan")</strong><span class="badge @(Model.Organization.IsActive == true ? "bg-success" : "bg-secondary")">@(Model.Organization.IsActive == true ? "Active" : "Inactive")</span></div>@if (Model.CurrentSubscription?.CancelAtPeriodEnd == true) {<small class="text-warning">Cancellation scheduled</small>}</div></div>
     <div class="col-12 unpaid-summary-column"><div class="card card-body h-100"><small class="text-muted">Unpaid invoices</small><strong>@Model.Invoices.Count(i => i.TotalAmount > 0 && i.InvoiceStatus != "Paid" && i.InvoiceStatus != "Cancelled")</strong></div></div>
