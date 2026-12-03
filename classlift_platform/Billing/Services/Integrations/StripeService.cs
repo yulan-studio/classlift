@@ -870,7 +870,10 @@ public sealed class StripeService
             s.OrganizationId == organizationId && s.AddOnId == addOn.AddOnId &&
             (s.Status == AddOnStatus.Active || s.Status == AddOnStatus.Trial), cancellationToken);
         if (existing != null)
+        {
+            await SyncAddOnFeatureSettingAsync(existing, cancellationToken);
             return;
+        }
 
         if (string.IsNullOrWhiteSpace(session.SubscriptionId))
             throw new InvalidOperationException("Stripe checkout session is missing its subscription ID.");
@@ -907,6 +910,7 @@ public sealed class StripeService
 
         _db.OrganizationAddOnSubscriptions.Add(subscription);
         await _db.SaveChangesAsync(cancellationToken);
+        await SyncAddOnFeatureSettingAsync(subscription, cancellationToken);
     }
 
     public async Task ProcessAddOnRecurringInvoicePaidAsync(
@@ -933,6 +937,8 @@ public sealed class StripeService
         local.UpdatedAt = DateTime.UtcNow;
         if (!wasPastDue && invoice.PeriodEnd != default)
             local.CurrentPeriodEnd = invoice.PeriodEnd;
+
+        await SyncAddOnFeatureSettingAsync(local, cancellationToken);
 
         await UpsertAddOnInvoiceAsync(invoice, local, "Paid", cancellationToken);
         await _db.SaveChangesAsync(cancellationToken);
@@ -988,6 +994,7 @@ public sealed class StripeService
         };
         _db.OrganizationAddOnSubscriptions.Add(subscription);
         await _db.SaveChangesAsync(cancellationToken);
+        await SyncAddOnFeatureSettingAsync(subscription, cancellationToken);
         return subscription;
     }
 
@@ -1038,6 +1045,7 @@ public sealed class StripeService
             addOnInvoice.GracePeriodEndDate ??= now.AddDays(14);
         }
         await _db.SaveChangesAsync(cancellationToken);
+        await SyncAddOnFeatureSettingAsync(local, cancellationToken);
     }
 
     /// <summary>
@@ -1160,6 +1168,7 @@ public sealed class StripeService
         local.UpdatedAt = DateTime.UtcNow;
 
         await _db.SaveChangesAsync(cancellationToken);
+        await SyncAddOnFeatureSettingAsync(local, cancellationToken);
     }
 
     /// <summary>
@@ -1189,6 +1198,12 @@ public sealed class StripeService
             local.UpdatedAt = now;
         }
 
+        await _db.SaveChangesAsync(cancellationToken);
+        if (local != null)
+        {
+            await SyncAddOnFeatureSettingAsync(local, cancellationToken);
+        }
+
         // Webhook 可能重复到达，因此更新使用幂等查询；已经是 Cancelled 时不重复创建记录。
         var cancellationItems = await _db.SubscriptionCancellationRequestItems
             .Include(i => i.Request)
@@ -1208,6 +1223,59 @@ public sealed class StripeService
             item.Request.Status = "Completed";
             item.Request.AddOnsCompletedAt ??= now;
             item.Request.CompletedAt ??= now;
+        }
+
+        await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Synchronizes the Platform-owned Add-on Feature entitlement.
+    /// The setting is keyed by OrganizationID + FeatureID, so repeated Stripe
+    /// webhooks and multiple historical subscriptions remain idempotent.
+    /// </summary>
+    private async Task SyncAddOnFeatureSettingAsync(
+        OrganizationAddOnSubscription subscription,
+        CancellationToken cancellationToken)
+    {
+        var featureId = await _db.AddOns
+            .Where(addOn => addOn.AddOnId == subscription.AddOnId)
+            .Select(addOn => (int?)addOn.FeatureId)
+            .SingleOrDefaultAsync(cancellationToken);
+
+        if (!featureId.HasValue)
+        {
+            throw new InvalidOperationException(
+                $"Add-on {subscription.AddOnId} does not map to a Feature.");
+        }
+
+        var hasUsableSubscription = await _db.OrganizationAddOnSubscriptions.AnyAsync(
+            candidate => candidate.OrganizationId == subscription.OrganizationId &&
+                         candidate.AddOnId == subscription.AddOnId &&
+                         candidate.Status != AddOnStatus.Cancelled &&
+                         candidate.Status != AddOnStatus.Expired,
+            cancellationToken);
+
+        var setting = await _db.OrganizationAddOnFeatureSettings
+            .SingleOrDefaultAsync(item =>
+                item.OrganizationId == subscription.OrganizationId &&
+                item.FeatureId == featureId.Value,
+                cancellationToken);
+
+        if (setting == null)
+        {
+            setting = new OrganizationAddOnFeatureSetting
+            {
+                OrganizationId = subscription.OrganizationId,
+                FeatureId = featureId.Value,
+                IsEnabled = hasUsableSubscription,
+                UpdatedAt = DateTime.UtcNow
+            };
+            _db.OrganizationAddOnFeatureSettings.Add(setting);
+        }
+        else
+        {
+            setting.IsEnabled = hasUsableSubscription;
+            setting.UpdatedAt = DateTime.UtcNow;
         }
 
         await _db.SaveChangesAsync(cancellationToken);
