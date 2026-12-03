@@ -258,7 +258,7 @@ public partial class BillingDbContext : IdentityDbContext
             entity.Property(e => e.OrganizationFeatureSettingId).HasColumnName("OrganizationFeatureSettingID");
             entity.Property(e => e.OrganizationId).HasColumnName("OrganizationID");
             entity.Property(e => e.FeatureId).HasColumnName("FeatureID");
-            entity.Property(e => e.IsEnabled).HasDefaultValue(true);
+            entity.Property(e => e.IsEnabled).HasDefaultValue(false);
             entity.HasOne(e => e.Organization).WithMany(o => o.OrganizationFeatureSettings)
                 .HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Feature).WithMany(f => f.OrganizationFeatureSettings)

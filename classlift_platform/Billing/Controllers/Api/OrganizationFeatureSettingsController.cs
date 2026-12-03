@@ -44,7 +44,7 @@ public sealed class OrganizationFeatureSettingsController : ControllerBase
             .Select(f => new OrganizationFeatureSettingDto(
                 f.FeatureKey,
                 f.FeatureName,
-                !settings.TryGetValue(f.FeatureId, out var isEnabled) || isEnabled))
+                settings.TryGetValue(f.FeatureId, out var isEnabled) && isEnabled))
             .OrderBy(x => x.FeatureName)
             .ToList();
 

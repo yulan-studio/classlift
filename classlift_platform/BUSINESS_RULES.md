@@ -58,6 +58,10 @@
 - When a Plan grace period expires, Platform deactivates the organization and
   its tenant registry. Organization users can no longer use or log in to the
   tenant site until ClassLift Support restores access.
+- Organization Feature Settings use explicit opt-in records: a missing setting
+  means the Feature is disabled. Existing organizations are backfilled with an
+  enabled setting for each Feature included by their current Plan before this
+  rule is applied.
 
 - A subscription stores a snapshot of `PricePerCoach` when it is created or
   when an organization changes plans.

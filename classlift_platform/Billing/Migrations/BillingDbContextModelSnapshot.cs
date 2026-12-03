@@ -669,7 +669,7 @@ namespace Billing.Migrations
                     b.Property<bool>("IsEnabled")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("tinyint(1)")
-                        .HasDefaultValue(true);
+                        .HasDefaultValue(false);
 
                     b.Property<int>("OrganizationId")
                         .HasColumnType("int")

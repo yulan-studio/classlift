@@ -79,7 +79,7 @@ namespace Billing.Services.Billing
                 .ToDictionaryAsync(s => s.FeatureId, s => s.IsEnabled);
 
             var features = planFeatures
-                .Where(f => !f.IsOrganizationConfigurable || !settings.TryGetValue(f.FeatureId, out var enabled) || enabled)
+                .Where(f => settings.TryGetValue(f.FeatureId, out var enabled) && enabled)
                 .Select(f => f.FeatureKey)
                 .ToHashSet();
 
