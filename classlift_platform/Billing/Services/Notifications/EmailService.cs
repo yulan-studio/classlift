@@ -61,12 +61,18 @@ namespace Billing.Services.Notifications
             string verificationUrl)
         {
             var safeName = WebUtility.HtmlEncode(adminName);
+            var safeEmail = WebUtility.HtmlEncode(adminEmail);
             var safeOrganization = WebUtility.HtmlEncode(organizationName);
             var safeUrl = WebUtility.HtmlEncode(verificationUrl);
             var html = $@"
                 <h2>Confirm your ClassLift email</h2>
                 <p>Hello {safeName},</p>
                 <p>Confirm your email to activate <strong>{safeOrganization}</strong>.</p>
+                <p>After confirmation, use the following account to sign in:</p>
+                <ul>
+                    <li><strong>Email:</strong> {safeEmail}</li>
+                    <li><strong>Password:</strong> Password you created during signup.</li>
+                </ul>
                 <p><a href='{safeUrl}'>Confirm email and open ClassLift</a></p>
                 <p>This link expires in 24 hours.</p>";
 
