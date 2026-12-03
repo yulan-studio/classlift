@@ -137,6 +137,14 @@ namespace Web.Controllers.Account
             return View();
         }
 
+        [AllowAnonymous]
+        [HttpGet("OrganizationUnavailable")]
+        public IActionResult OrganizationUnavailable()
+        {
+            Response.StatusCode = StatusCodes.Status403Forbidden;
+            return View();
+        }
+
         [Authorize]
         [HttpGet("Settings")]
         public IActionResult Settings(string tab = "TimeZone")

@@ -163,6 +163,7 @@ builder.Services.Configure<PlatformAdminOptions>(
 builder.Services.Configure<SmtpSettings>(builder.Configuration.GetSection("SmtpSettings"));
 
 builder.Services.AddTransient<EmailService>();
+builder.Services.AddScoped<PlanGracePeriodExpirationService>();
 
 
 
@@ -233,6 +234,11 @@ using (var scope = app.Services.CreateScope())
     recurringJobManager.RemoveIfExists("daily-billing");
     // Dunning 已由 Stripe invoice webhook 和管理员流程取代；清理旧的定时任务。
     recurringJobManager.RemoveIfExists("daily-dunning");
+
+    recurringJobManager.AddOrUpdate<PlanGracePeriodExpirationService>(
+        "deactivate-expired-plan-grace-periods",
+        service => service.DeactivateExpiredOrganizationsAsync(CancellationToken.None),
+        Cron.Daily);
 
 }
 

@@ -106,6 +106,25 @@ namespace Core.Middleware
             // You may choose to return 404 here for tenant-only applications.
             if (tenant is null)
             {
+                // An inactive tenant must receive a useful billing/access
+                // message instead of falling through to an unusable tenant
+                // request. This is also used after the Platform Plan grace
+                // period deactivates the tenant registry.
+                var inactiveTenant = await billingDbContext.TenantRegistries
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(t =>
+                        !t.IsActive &&
+                        ((t.CustomDomain != null && t.CustomDomain.ToLower() == host) ||
+                         (t.Subdomain != null &&
+                          t.Subdomain.ToLower() == GetTenantSubdomain(host))),
+                        context.RequestAborted);
+
+                if (inactiveTenant is not null)
+                {
+                    context.Response.Redirect("/Account/OrganizationUnavailable");
+                    return;
+                }
+
                 _logger.LogWarning(
                     "No active tenant was found for host {Host}",
                     host);

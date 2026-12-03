@@ -1,6 +1,8 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Billing.Data;
+using Microsoft.EntityFrameworkCore;
 
 namespace Billing.Controllers;
 
@@ -9,13 +11,16 @@ public class AccountController : Controller
 {
     private readonly SignInManager<IdentityUser> _signInManager;
     private readonly UserManager<IdentityUser>? _userManager;
+    private readonly BillingDbContext? _context;
 
     public AccountController(
         SignInManager<IdentityUser> signInManager,
-        UserManager<IdentityUser>? userManager = null)
+        UserManager<IdentityUser>? userManager = null,
+        BillingDbContext? context = null)
     {
         _signInManager = signInManager;
         _userManager = userManager;
+        _context = context;
     }
 
     [HttpGet]
@@ -39,6 +44,24 @@ public class AccountController : Controller
             if (user != null && await _userManager!.IsInRoleAsync(user, "OrganizationAdmin") &&
                 !await _userManager.IsInRoleAsync(user, "Admin"))
             {
+                var organizationId = await _context!.OrganizationAdmins
+                    .Where(admin => admin.UserId == user.Id && admin.IsActive)
+                    .Select(admin => (int?)admin.OrganizationId)
+                    .FirstOrDefaultAsync();
+
+                var organizationIsActive = organizationId.HasValue &&
+                    await _context.Organizations.AnyAsync(organization =>
+                        organization.OrganizationId == organizationId.Value &&
+                        organization.IsActive == true &&
+                        organization.Tenantregistries.Any(tenant => tenant.IsActive));
+
+                if (!organizationIsActive)
+                {
+                    await _signInManager.SignOutAsync();
+                    ViewBag.Error = "Your organization account is currently unavailable. Please contact ClassLift Support at support@classlift.ca.";
+                    return View();
+                }
+
                 return RedirectToAction("Plan", "OrganizationPlan");
             }
 

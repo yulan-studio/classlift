@@ -55,6 +55,9 @@
 - Stripe remains the source of payment and subscription lifecycle events;
   Platform stores `PastDueSince` and `GracePeriodEndDate` and evaluates the
   entitlement at access-check time.
+- When a Plan grace period expires, Platform deactivates the organization and
+  its tenant registry. Organization users can no longer use or log in to the
+  tenant site until ClassLift Support restores access.
 
 - A subscription stores a snapshot of `PricePerCoach` when it is created or
   when an organization changes plans.
