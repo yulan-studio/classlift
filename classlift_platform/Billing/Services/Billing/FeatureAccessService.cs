@@ -40,12 +40,27 @@ namespace Billing.Services.Billing
                 return cachedContext;
             }
 
+            var now = DateTime.UtcNow;
+
+            // Plan access follows the same entitlement rule as Add-on access:
+            // Active and Trial subscriptions are usable immediately. A
+            // PastDue subscription remains usable only until the 14-day grace
+            // period on its overdue invoice ends. After that point the
+            // subscription is not a valid source of Plan Features, even if a
+            // later manual cancellation has not yet been performed.
             var subscription =
                 await _context.OrganizationSubscriptions
                     .Include(s => s.Plan)
                     .FirstOrDefaultAsync(s =>
                         s.OrganizationId == organizationId &&
-                        (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial));
+                        (s.Status == SubscriptionStatus.Active ||
+                         s.Status == SubscriptionStatus.Trial ||
+                         (s.Status == SubscriptionStatus.PastDue &&
+                          _context.Invoices.Any(invoice =>
+                              invoice.OrganizationSubscriptionId ==
+                                  s.OrganizationSubscriptionId &&
+                              invoice.GracePeriodEndDate.HasValue &&
+                              invoice.GracePeriodEndDate > now))));
 
             if (subscription == null)
                 return null;
@@ -73,8 +88,6 @@ namespace Billing.Services.Billing
             // enabled and the organization has a usable subscription for an
             // Add-on that maps to that Feature and is eligible for the plan.
             // No individual Add-on key belongs in this access mechanism.
-            var now = DateTime.UtcNow;
-
             // Each Add-on maps to its Feature through addons.FeatureID. Keep
             // this lookup generic so adding a new Add-on does not require a
             // new hard-coded FeatureKey branch in this service.

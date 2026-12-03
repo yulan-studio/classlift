@@ -45,6 +45,17 @@
 
 ## Pricing and billing
 
+- When an automatic Plan or Add-on subscription payment fails, the local
+  subscription enters `PastDue` and receives a 14-day grace period beginning
+  at the payment failure time.
+- During that grace period, the subscription remains usable for Feature
+  entitlement checks. After `GracePeriodEndDate`, its Plan or Add-on Features
+  are no longer available, even if an administrator has not yet completed the
+  manual cancellation workflow.
+- Stripe remains the source of payment and subscription lifecycle events;
+  Platform stores `PastDueSince` and `GracePeriodEndDate` and evaluates the
+  entitlement at access-check time.
+
 - A subscription stores a snapshot of `PricePerCoach` when it is created or
   when an organization changes plans.
 - Changing a plan's price does not change existing organization subscription
