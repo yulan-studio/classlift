@@ -313,7 +313,7 @@ namespace Billing.Controllers
             try
             {
                 var organization = await _tenantProvisioningService
-                    .CreateOrganizationAsync(model);
+                    .CreateOrganizationAsync(model, createdBy: "platform-admin", tenantIsActive:false);
 
                 await _tenantProvisioningService.SeedSharedAccountsAsync(organization);
 
