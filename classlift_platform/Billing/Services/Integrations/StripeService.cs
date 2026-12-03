@@ -1248,11 +1248,19 @@ public sealed class StripeService
                 $"Add-on {subscription.AddOnId} does not map to a Feature.");
         }
 
+        var now = DateTime.UtcNow;
         var hasUsableSubscription = await _db.OrganizationAddOnSubscriptions.AnyAsync(
             candidate => candidate.OrganizationId == subscription.OrganizationId &&
                          candidate.AddOnId == subscription.AddOnId &&
-                         candidate.Status != AddOnStatus.Cancelled &&
-                         candidate.Status != AddOnStatus.Expired,
+                         (candidate.Status == AddOnStatus.Active ||
+                          candidate.Status == AddOnStatus.Trial ||
+                          candidate.Status == AddOnStatus.Grace ||
+                          (candidate.Status == AddOnStatus.PastDue &&
+                           _db.AddOnInvoices.Any(invoice =>
+                               invoice.OrganizationAddOnSubscriptionId ==
+                                   candidate.OrganizationAddOnSubscriptionId &&
+                               invoice.GracePeriodEndDate.HasValue &&
+                               invoice.GracePeriodEndDate > now))),
             cancellationToken);
 
         var setting = await _db.OrganizationAddOnFeatureSettings
