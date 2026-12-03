@@ -481,6 +481,48 @@ namespace Billing.Migrations
                     b.ToTable("organizations", (string)null);
                 });
 
+            modelBuilder.Entity("Billing.Models.OrganizationAddOnFeatureSetting", b =>
+                {
+                    b.Property<int>("OrganizationAddOnFeatureSettingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasColumnName("OrganizationAddOnFeatureSettingID");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("OrganizationAddOnFeatureSettingId"));
+
+                    b.Property<int>("FeatureId")
+                        .HasColumnType("int")
+                        .HasColumnName("FeatureID");
+
+                    b.Property<bool>("IsEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("tinyint(1)")
+                        .HasDefaultValue(false);
+
+                    b.Property<int>("OrganizationId")
+                        .HasColumnType("int")
+                        .HasColumnName("OrganizationID");
+
+                    b.Property<DateTime>("UpdatedAt")
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("datetime")
+                        .HasDefaultValueSql("CURRENT_TIMESTAMP");
+
+                    MySqlPropertyBuilderExtensions.UseMySqlComputedColumn(b.Property<DateTime>("UpdatedAt"));
+
+                    b.HasKey("OrganizationAddOnFeatureSettingId")
+                        .HasName("PRIMARY");
+
+                    b.HasIndex("FeatureId")
+                        .HasDatabaseName("IX_OrganizationAddOnFeatureSettings_FeatureID");
+
+                    b.HasIndex("OrganizationId", "FeatureId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_OrganizationAddOnFeatureSettings_OrganizationID_FeatureID");
+
+                    b.ToTable("organization_addon_feature_settings", (string)null);
+                });
+
             modelBuilder.Entity("Billing.Models.OrganizationAddOnSubscription", b =>
                 {
                     b.Property<int>("OrganizationAddOnSubscriptionId")
@@ -1582,6 +1624,27 @@ namespace Billing.Migrations
                         .HasConstraintName("FK_Organizations_Plans");
 
                     b.Navigation("CurrentPlan");
+                });
+
+            modelBuilder.Entity("Billing.Models.OrganizationAddOnFeatureSetting", b =>
+                {
+                    b.HasOne("Billing.Models.Feature", "Feature")
+                        .WithMany()
+                        .HasForeignKey("FeatureId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_OrganizationAddOnFeatureSettings_Features_FeatureID");
+
+                    b.HasOne("Billing.Models.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("FK_OrganizationAddOnFeatureSettings_Organizations_OrganizationID");
+
+                    b.Navigation("Feature");
+
+                    b.Navigation("Organization");
                 });
 
             modelBuilder.Entity("Billing.Models.OrganizationAddOnSubscription", b =>

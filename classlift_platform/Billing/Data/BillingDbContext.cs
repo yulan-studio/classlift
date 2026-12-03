@@ -28,6 +28,7 @@ public partial class BillingDbContext : IdentityDbContext
     public virtual DbSet<AddOnInvoice> AddOnInvoices { get; set; }
     public virtual DbSet<AddOnPayment> AddOnPayments { get; set; }
     public virtual DbSet<OrganizationFeatureSetting> OrganizationFeatureSettings { get; set; }
+    public virtual DbSet<OrganizationAddOnFeatureSetting> OrganizationAddOnFeatureSettings { get; set; }
 
     public virtual DbSet<Invoice> Invoices { get; set; }
 
@@ -262,6 +263,32 @@ public partial class BillingDbContext : IdentityDbContext
                 .HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade);
             entity.HasOne(e => e.Feature).WithMany(f => f.OrganizationFeatureSettings)
                 .HasForeignKey(e => e.FeatureId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<OrganizationAddOnFeatureSetting>(entity =>
+        {
+            entity.HasKey(e => e.OrganizationAddOnFeatureSettingId).HasName("PRIMARY");
+            entity.ToTable("organization_addon_feature_settings");
+            entity.HasIndex(e => new { e.OrganizationId, e.FeatureId })
+                .HasDatabaseName("UX_OrganizationAddOnFeatureSettings_OrganizationID_FeatureID")
+                .IsUnique();
+            entity.HasIndex(e => e.FeatureId)
+                .HasDatabaseName("IX_OrganizationAddOnFeatureSettings_FeatureID");
+            entity.Property(e => e.OrganizationAddOnFeatureSettingId)
+                .HasColumnName("OrganizationAddOnFeatureSettingID");
+            entity.Property(e => e.OrganizationId).HasColumnName("OrganizationID");
+            entity.Property(e => e.FeatureId).HasColumnName("FeatureID");
+            entity.Property(e => e.IsEnabled).HasDefaultValue(false);
+            entity.Property(e => e.UpdatedAt)
+                .HasColumnType("datetime")
+                .HasDefaultValueSql("CURRENT_TIMESTAMP")
+                .ValueGeneratedOnAddOrUpdate();
+            entity.HasOne(e => e.Organization).WithMany()
+                .HasForeignKey(e => e.OrganizationId).OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_OrganizationAddOnFeatureSettings_Organizations_OrganizationID");
+            entity.HasOne(e => e.Feature).WithMany()
+                .HasForeignKey(e => e.FeatureId).OnDelete(DeleteBehavior.Cascade)
+                .HasConstraintName("FK_OrganizationAddOnFeatureSettings_Features_FeatureID");
         });
 
         modelBuilder.Entity<Invoice>(entity =>
