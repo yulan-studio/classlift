@@ -17,6 +17,7 @@ using X.PagedList.Extensions;
 namespace Web.Controllers.Activity
 {
     [Route("Activity")]
+    [Web.Filters.RequiresFeature(Core.FeatureCodes.ActivityManagement)]
     public class ActivityController : Controller
     {
 

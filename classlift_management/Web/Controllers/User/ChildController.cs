@@ -1128,6 +1128,7 @@ namespace Web.Controllers.User
 
 
         [Authorize(Roles = "Staff")]
+        [RequiresFeature(FeatureCodes.ActivityManagement)]
         [HttpPost("RegisterActivity")]
         public async Task<IActionResult> RegisterActivity(int childId, int activityId, int[] sessionIds, string paymentModel, decimal totalCost, string? description)
         {
@@ -1193,6 +1194,7 @@ namespace Web.Controllers.User
         }
 
         [Authorize(Roles = "Staff")]
+        [RequiresFeature(FeatureCodes.ActivityManagement)]
         [HttpPost("UnregisterActivity")]
         public async Task<IActionResult> UnregisterActivity(int enrollmentId, int childId)
         {
@@ -2578,6 +2580,7 @@ namespace Web.Controllers.User
 
 
         [Authorize(Roles = "Child")]
+        [RequiresFeature(FeatureCodes.ActivityManagement)]
         [HttpPost("UpdateActivityToConform")]
 
         public async Task<IActionResult> UpdateActivityToConform(ActivityEnrollmentViewModel model, string actionType)

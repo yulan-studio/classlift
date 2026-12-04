@@ -46,6 +46,7 @@ namespace Web.Controllers.Fee
         }
 
 
+        [Web.Filters.RequiresFeature(Core.FeatureCodes.ActivityManagement)]
         [HttpGet("EditActivityFee/{activityEnrollmentId}")]
         public async Task<IActionResult> EditActivityFee(int activityEnrollmentId)
         {
@@ -118,6 +119,7 @@ namespace Web.Controllers.Fee
         }
 
 
+        [Web.Filters.RequiresFeature(Core.FeatureCodes.ActivityManagement)]
         [HttpPost("EditActivityFee/{activityEnrollmentId}")]
         // POST: Fee/EditActivityFee
         [HttpPost]
