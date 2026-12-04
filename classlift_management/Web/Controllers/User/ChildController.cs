@@ -2380,9 +2380,9 @@ namespace Web.Controllers.User
 
             if (actionType == "Delete")
             {
-                if (!_currentTenant.HasFeature(FeatureCodes.ParentRegistrationDeletion))
+                if (!_currentTenant.HasFeature(FeatureCodes.SelfServiceRegistrationCancellation))
                 {
-                    TempData["ErrorMessage2"] = "Registration deletion is not enabled for this organization.";
+                    TempData["ErrorMessage2"] = "Self-service registration cancellation is not enabled for this organization.";
                     return RedirectToAction("MyConfirmations");
                 }
 
@@ -2490,9 +2490,9 @@ namespace Web.Controllers.User
 
             if (actionType == "Delete")
             {
-                if (!_currentTenant.HasFeature(FeatureCodes.ParentRegistrationDeletion))
+                if (!_currentTenant.HasFeature(FeatureCodes.SelfServiceRegistrationCancellation))
                 {
-                    TempData["ErrorMessage2"] = "Registration deletion is not enabled for this organization.";
+                    TempData["ErrorMessage2"] = "Self-service registration cancellation is not enabled for this organization.";
                     return RedirectToAction("MyConfirmations");
                 }
 
@@ -2606,9 +2606,9 @@ namespace Web.Controllers.User
 
             if (actionType == "Delete")
             {
-                if (!_currentTenant.HasFeature(FeatureCodes.ParentRegistrationDeletion))
+                if (!_currentTenant.HasFeature(FeatureCodes.SelfServiceRegistrationCancellation))
                 {
-                    TempData["ErrorMessage3"] = "Registration deletion is not enabled for this organization.";
+                    TempData["ErrorMessage3"] = "Self-service registration cancellation is not enabled for this organization.";
                     return RedirectToAction("MyConfirmations");
                 }
 

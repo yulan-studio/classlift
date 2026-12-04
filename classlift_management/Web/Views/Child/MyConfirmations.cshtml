@@ -1,10 +1,10 @@
 ﻿@model Core.ViewModels.ChildSchedulesToConfirmViewModel
 
 
-@{ var canDeleteRegistration = CurrentTenant.HasFeature(Core.FeatureCodes.ParentRegistrationDeletion); }
+@{ var canCancelRegistration = CurrentTenant.HasFeature(Core.FeatureCodes.SelfServiceRegistrationCancellation); }
 
 <style>
-    .confirmations-page .confirmation-actions-no-delete button:first-of-type {
+    .confirmations-page .confirmation-actions-no-cancel button:first-of-type {
         margin-top: 12px;
     }
 
@@ -21,11 +21,11 @@
     .confirmations-page .empty-schedules { border: 1px dashed #ccd6e2; border-radius: 10px; color: #6b778c; background: #f9fbfd; }
     .confirmation-target { scroll-margin-top: 1rem; transition: box-shadow .25s ease, background-color .25s ease; }
     .confirmation-target--highlight { background-color: #fff8d8 !important; box-shadow: 0 0 0 3px #f0c36d; border-radius: 8px; }
-    .confirmations-page #deleteRegistrationModal .modal-header { border-bottom: 1px solid var(--bs-border-color); }
-    .confirmations-page #deleteRegistrationModal .modal-footer { border-top: 1px solid var(--bs-border-color); }
-    .confirmations-page #deleteRegistrationModal .cancel-button,
-    .confirmations-page #deleteRegistrationModal .cancel-button:hover,
-    .confirmations-page #deleteRegistrationModal .cancel-button:focus { color: #fff !important; }
+    .confirmations-page #cancelRegistrationModal .modal-header { border-bottom: 1px solid var(--bs-border-color); }
+    .confirmations-page #cancelRegistrationModal .modal-footer { border-top: 1px solid var(--bs-border-color); }
+    .confirmations-page #cancelRegistrationModal .cancel-button,
+    .confirmations-page #cancelRegistrationModal .cancel-button:hover,
+    .confirmations-page #cancelRegistrationModal .cancel-button:focus { color: #fff !important; }
     .btn-primary { border-color: #7bb4dc; background-color: #7bb4dc; color: #fff; }
     .btn-primary:hover { border-color: #6aa8d3; background-color: #6aa8d3; color: #fff; }
     @@media (max-width: 767px) {
@@ -178,19 +178,19 @@
                 </div>
             }
 
-            <div class="@(canDeleteRegistration ? null : "confirmation-actions-no-delete")" style="padding: 20px; margin: 20px 0; border: 1px solid #ddd; background-color: #f8f9fa;">
+            <div class="@(canCancelRegistration ? null : "confirmation-actions-no-cancel")" style="padding: 20px; margin: 20px 0; border: 1px solid #ddd; background-color: #f8f9fa;">
                 <div style="margin-bottom: 16px;">
                     <span style="display: block;">Please click <strong>"Confirm"</strong> and complete the payment together to complete your course registration.</span>
-                    @if (canDeleteRegistration)
+                    @if (canCancelRegistration)
                     {
-                        <span style="display: block; color: #b35a6a;">If you want to cancel this registration, please click <strong>"Delete"</strong> and do not make the payment.</span>
+                        <span style="display: block; color: #b35a6a;">If you want to cancel this registration, please click <strong>"Cancel registration"</strong> and do not make the payment.</span>
                     }
                 </div>
                 <button type="submit" name="actionType" value="Confirm" class="btn btn-primary mt-2">Confirm</button>
-                @if (canDeleteRegistration)
+                @if (canCancelRegistration)
                 {
                     <button type="button" class="btn btn-outline-danger mt-2 ms-2"
-                            onclick="openDeleteRegistrationModal(this.form);">Delete</button>
+                            onclick="openCancelRegistrationModal(this.form);">Cancel registration</button>
                 }
             </div>
         </form>
@@ -277,7 +277,7 @@
             </table>
             <br />
 
-            <div class="@(canDeleteRegistration ? null : "confirmation-actions-no-delete")" style="padding: 20px 20px 20px 20px; margin: 0px 0px 20px 0px; border: 1px solid #ddd; background-color: #f8f9fa;">
+            <div class="@(canCancelRegistration ? null : "confirmation-actions-no-cancel")" style="padding: 20px 20px 20px 20px; margin: 0px 0px 20px 0px; border: 1px solid #ddd; background-color: #f8f9fa;">
 
                 Total Cost: $@enrollment.TotalCost<br />
                 @(enrollment.PaymentDescription)<br />
@@ -286,21 +286,21 @@
 
 
 
-            <div class="confirmation-actions-no-delete-activity" @* class="alert alert-danger" *@  style="padding: 20px 20px 20px 20px; margin: 20px 0px 20px 0px; border: 1px solid #ddd; background-color: #f8f9fa;">
+            <div class="confirmation-actions-no-cancel-activity" @* class="alert alert-danger" *@  style="padding: 20px 20px 20px 20px; margin: 20px 0px 20px 0px; border: 1px solid #ddd; background-color: #f8f9fa;">
                 
 
                  <div style="margin-bottom: 16px;">
                     <span style="display: block;">Please click <strong>"Confirm"</strong> and complete the payment together to complete your course registration.</span>
-                    @if (canDeleteRegistration)
+                    @if (canCancelRegistration)
                     {
-                        <span style="display: block; color: #b35a6a;">If you want to cancel this registration, please click <strong>"Delete"</strong> and do not make the payment.</span>
+                        <span style="display: block; color: #b35a6a;">If you want to cancel this registration, please click <strong>"Cancel registration"</strong> and do not make the payment.</span>
                     }
                 </div>
                 <button type="submit" name="actionType" value="Confirm" class="btn btn-primary mt-2">Confirm</button>
-                @if (canDeleteRegistration)
+                @if (canCancelRegistration)
                 {
                     <button type="button" class="btn btn-outline-danger mt-2 ms-2"
-                            onclick="openDeleteRegistrationModal(this.form);">Delete</button>
+                            onclick="openCancelRegistrationModal(this.form);">Cancel registration</button>
                 }
 
             </div>
@@ -322,18 +322,18 @@
     <h4 class="confirmation-section-title">Activities</h4>
 </div>
 
-<div id="deleteRegistrationModal" class="modal fade" tabindex="-1" aria-hidden="true">
+<div id="cancelRegistrationModal" class="modal fade" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Remove Registration</h5>
+                <h5 class="modal-title">Cancel Registration</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                Are you sure you want to remove this registration?
+                Are you sure you want to cancel this registration?
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-danger" onclick="confirmDeleteRegistration();">Delete</button>
+                <button type="button" class="btn btn-danger" onclick="confirmCancelRegistration();">Cancel registration</button>
                 <button type="button" class="btn btn-secondary cancel-button" data-bs-dismiss="modal">Cancel</button>
             </div>
         </div>
@@ -341,22 +341,22 @@
 </div>
 
 <script>
-    let deleteRegistrationForm = null;
+    let cancelRegistrationForm = null;
 
-    function openDeleteRegistrationModal(form) {
-        deleteRegistrationForm = form;
-        bootstrap.Modal.getOrCreateInstance(document.getElementById('deleteRegistrationModal')).show();
+    function openCancelRegistrationModal(form) {
+        cancelRegistrationForm = form;
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('cancelRegistrationModal')).show();
     }
 
-    function confirmDeleteRegistration() {
-        if (!deleteRegistrationForm) return;
+    function confirmCancelRegistration() {
+        if (!cancelRegistrationForm) return;
 
         const actionInput = document.createElement('input');
         actionInput.type = 'hidden';
         actionInput.name = 'actionType';
         actionInput.value = 'Delete';
-        deleteRegistrationForm.appendChild(actionInput);
-        deleteRegistrationForm.submit();
+        cancelRegistrationForm.appendChild(actionInput);
+        cancelRegistrationForm.submit();
     }
 </script>
 
@@ -428,16 +428,16 @@
 
             <div @* class="alert alert-danger" *@  style="padding: 20px 20px 20px 20px; margin: 20px 0px 20px 0px; border: 1px solid #ddd; background-color: #f8f9fa;">
                 Please click 'Confirm' to complete your activity registration.<br />
-                @if (canDeleteRegistration)
+                @if (canCancelRegistration)
                 {
-                    <span style="color: #8b1e2d;">If you want to cancel this activity registration, click <strong>Delete</strong>.</span><br /><br />
+                    <span style="color: #8b1e2d;">If you want to cancel this activity registration, click <strong>Cancel registration</strong>.</span><br /><br />
                 }
-                <div class="@(canDeleteRegistration ? null : "confirmation-actions-no-delete")" style="display: flex; align-items: center; gap: 8px;">
+                <div class="@(canCancelRegistration ? null : "confirmation-actions-no-cancel")" style="display: flex; align-items: center; gap: 8px;">
                     <button type="submit" name="actionType" value="Confirm" style="background-color: #ff4d4d; color: white; border: none; padding: 5px 10px; cursor: pointer;">Confirm</button>
-                    @if (canDeleteRegistration)
+                    @if (canCancelRegistration)
                     {
                         <button type="button" class="btn btn-outline-danger"
-                                onclick="openDeleteRegistrationModal(this.form);">Delete</button>
+                                onclick="openCancelRegistrationModal(this.form);">Cancel registration</button>
                     }
                 </div>
 
