@@ -28,10 +28,6 @@ namespace Core.Models
 
         public string? CreatedBy { get; set; }
 
-        public virtual SubscriptionPlan? CurrentPlan { get; set; }
-
-        public virtual ICollection<OrganizationSubscription> OrganizationSubscriptions { get; set; } = new List<OrganizationSubscription>();
-
         //public virtual ICollection<SubscriptionEvent> SubscriptionEvents { get; set; } = new List<SubscriptionEvent>();
 
         public virtual ICollection<TenantRegistry> TenantRegistries { get; set; } = new List<TenantRegistry>();
