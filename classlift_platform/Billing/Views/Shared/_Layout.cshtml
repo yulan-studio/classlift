@@ -91,11 +91,14 @@
 
                 @if (User.Identity?.IsAuthenticated == true)
                 {
+                    var accountEmail = User.FindFirst(System.Security.Claims.ClaimTypes.Email)?.Value
+                        ?? User.Identity?.Name;
+
                     <ul class="navbar-nav ms-auto">
                         <li class="nav-item">
                             <form asp-controller="Account" asp-action="Logout" method="post">
                                 <button type="submit" class="nav-link btn btn-link">
-                                    Log out
+                                    Log out (@accountEmail)
                                 </button>
                             </form>
                         </li>
