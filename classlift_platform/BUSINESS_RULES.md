@@ -53,8 +53,10 @@
   are no longer available, even if an administrator has not yet completed the
   manual cancellation workflow.
 - Stripe remains the source of payment and subscription lifecycle events;
-  Platform stores `PastDueSince` and `GracePeriodEndDate` and evaluates the
-  entitlement at access-check time.
+  Platform stores `PastDueSince` and `GracePeriodEndDate` and updates the
+  organization Feature Settings tables with the resulting entitlement. The
+  Feature entitlement service reads those settings tables as the final source
+  of truth and does not repeat subscription or invoice checks.
 - When a Plan grace period expires, Platform deactivates the organization and
   its tenant registry. Organization users can no longer use or log in to the
   tenant site until ClassLift Support restores access.
