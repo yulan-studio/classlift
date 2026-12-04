@@ -38,6 +38,9 @@
         public const string ActivityManagement =
             "activity_management";
 
+        public const string SelfServiceRegistrationCancellation =
+            "self_service_registration_cancellation";
+
 
     }
 }
