@@ -11,9 +11,9 @@
     <div class="card-header">Create or assign administrator</div>
     <div class="card-body">
         <form asp-action="Create" method="post" class="row g-3">
+            <div class="col-12"><label asp-for="OrganizationId" class="form-label">Organization</label><select asp-for="OrganizationId" asp-items="Model.Organizations" class="form-select"><option value="">Select an organization</option></select></div>
             <div class="col-md-6"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" type="email" /></div>
             <div class="col-md-6"><label asp-for="Password" class="form-label">Initial password</label><input asp-for="Password" class="form-control" type="password" /></div>
-            <div class="col-md-8"><label asp-for="OrganizationId" class="form-label">Organization</label><select asp-for="OrganizationId" asp-items="Model.Organizations" class="form-select"><option value="">Select an organization</option></select></div>
             <div class="col-12"><button class="btn btn-primary" type="submit">Create and assign</button></div>
         </form>
     </div>
@@ -21,11 +21,55 @@
 
 <div class="card">
     <div class="card-header">Current assignments</div>
-    <div class="table-responsive"><table class="table table-hover mb-0"><thead><tr><th>Email</th><th>Organization</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
+    <div class="table-responsive"><table id="organization-admin-assignments" class="table table-hover mb-0"><thead><tr>
+        <th scope="col"><button type="button" class="btn btn-link p-0 text-decoration-none sort-button" data-sort-column="0">Email <span class="sort-indicator" aria-hidden="true"></span></button></th>
+        <th scope="col"><button type="button" class="btn btn-link p-0 text-decoration-none sort-button" data-sort-column="1">Organization <span class="sort-indicator" aria-hidden="true"></span></button></th>
+        <th scope="col"><button type="button" class="btn btn-link p-0 text-decoration-none sort-button" data-sort-column="2">Status <span class="sort-indicator" aria-hidden="true"></span></button></th>
+        <th scope="col"><button type="button" class="btn btn-link p-0 text-decoration-none sort-button" data-sort-column="3">Created <span class="sort-indicator" aria-hidden="true"></span></button></th>
+        <th scope="col"></th>
+    </tr></thead><tbody>
     @foreach (var administrator in Model.Administrators)
     {
-        <tr><td>@administrator.Email</td><td>@administrator.OrganizationName</td><td>@(administrator.IsActive ? "Active" : "Disabled")</td><td>@administrator.CreatedAt.ToString("yyyy-MM-dd")</td><td><form asp-action="Toggle" asp-route-id="@administrator.BindingId" method="post"><button class="btn btn-sm @(administrator.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">@(administrator.IsActive ? "Disable" : "Enable")</button></form></td></tr>
+        <tr><td>@administrator.Email</td><td>@administrator.OrganizationName</td><td>@(administrator.IsActive ? "Active" : "Disabled")</td><td data-sort-value="@administrator.CreatedAt.Ticks">@administrator.CreatedAt.ToString("yyyy-MM-dd")</td><td><form asp-action="Toggle" asp-route-id="@administrator.BindingId" method="post"><button class="btn btn-sm @(administrator.IsActive ? "btn-outline-danger" : "btn-outline-success")" type="submit">@(administrator.IsActive ? "Disable" : "Enable")</button></form></td></tr>
     }
     </tbody></table></div>
 </div>
 </div>
+
+@section Scripts {
+<script>
+    (() => {
+        const table = document.getElementById('organization-admin-assignments');
+        if (!table) return;
+
+        const buttons = table.querySelectorAll('.sort-button');
+        const tbody = table.querySelector('tbody');
+        const state = { column: null, direction: 1 };
+
+        buttons.forEach(button => {
+            button.addEventListener('click', () => {
+                const column = Number(button.dataset.sortColumn);
+                state.direction = state.column === column ? state.direction * -1 : 1;
+                state.column = column;
+
+                const rows = Array.from(tbody.querySelectorAll('tr'));
+                rows.sort((left, right) => {
+                    const leftCell = left.cells[column];
+                    const rightCell = right.cells[column];
+                    const leftValue = leftCell.dataset.sortValue ?? leftCell.textContent.trim().toLocaleLowerCase();
+                    const rightValue = rightCell.dataset.sortValue ?? rightCell.textContent.trim().toLocaleLowerCase();
+                    return leftValue.localeCompare(rightValue, undefined, { numeric: true }) * state.direction;
+                });
+
+                rows.forEach(row => tbody.appendChild(row));
+                buttons.forEach(item => {
+                    item.setAttribute('aria-sort', 'none');
+                    item.querySelector('.sort-indicator').textContent = '';
+                });
+                button.setAttribute('aria-sort', state.direction === 1 ? 'ascending' : 'descending');
+                button.querySelector('.sort-indicator').textContent = state.direction === 1 ? '↑' : '↓';
+            });
+        });
+    })();
+</script>
+}
