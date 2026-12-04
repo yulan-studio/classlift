@@ -20,7 +20,7 @@
 </div>
 
 <p id="status">Loading availability...</p>
-<div class="alert alert-info" role="alert">
+<div id="checkoutNotice" class="alert alert-info" role="alert">
     <strong>Checkout usually takes a few seconds, but may take up to 30 seconds.</strong>
     Please keep this page open until payment is complete and your subscription is confirmed.
 </div>
@@ -36,12 +36,14 @@
     const buy = document.getElementById('buy');
     const cancelForm = document.getElementById('cancelForm');
     const message = document.getElementById('message');
+    const checkoutNotice = document.getElementById('checkoutNotice');
 
     fetch('/api/organization/addons/activity-management')
         .then(response => response.json().then(body => ({ ok: response.ok, body })))
         .then(result => {
             if (!result.ok) throw new Error(result.body.error || 'Unable to load add-on status.');
             if (result.body.active) {
+                checkoutNotice.style.display = 'none';
                 status.textContent = result.body.cancelAtPeriodEnd
                     ? 'Activity Management is scheduled for cancellation at period end.'
                     : 'Activity Management is active.';
