@@ -14,9 +14,9 @@
           Model.CurrentSubscription.Status == "PastDue") &&
          Model.CurrentSubscription.CancelAtPeriodEnd != true)
     {
-        <form id="cancel-plan-form" asp-controller="OrganizationPlanChange" asp-action="RequestCancellation" method="post" class="mt-2">
+        <form id="cancel-plan-form" asp-controller="OrganizationPlanChange" asp-action="RequestCancellation" method="post" class="mt-2 ms-auto text-end">
             @Html.AntiForgeryToken()
-            <button type="button" class="btn btn-outline-danger btn-sm"
+            <button type="button" class="btn btn-outline-danger btn-sm plan-cancel-button"
                     disabled="@(Model.HasActiveAddOns ? "disabled" : null)"
                     title="@(Model.HasActiveAddOns ? "Cancel all active add-ons at period end first." : null)"
                     data-bs-toggle="modal"
