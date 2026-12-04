@@ -12,6 +12,7 @@ using Core.Repositories;
 using Core.Services;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 //using System.IdentityModel.Tokens.Jwt;
@@ -29,6 +30,21 @@ using Microsoft.Extensions.Options;
 
 
 var builder = WebApplication.CreateBuilder(args);
+
+// Keep authentication cookies, antiforgery tokens, and Identity tokens valid
+// across Railway restarts and deployments. Railway mounts a persistent Volume
+// at /app/keys for each environment; local development uses a project-local
+// folder that must not be committed to source control.
+var dataProtectionPath = builder.Environment.IsDevelopment()
+    ? Path.Combine(builder.Environment.ContentRootPath, "data-protection-keys")
+    : "/app/keys";
+
+Directory.CreateDirectory(dataProtectionPath);
+
+builder.Services
+    .AddDataProtection()
+    .PersistKeysToFileSystem(new DirectoryInfo(dataProtectionPath))
+    .SetApplicationName("ClassLift.Management");
 
 
 var platformConnectionString = MySqlConnectionStringFactory
