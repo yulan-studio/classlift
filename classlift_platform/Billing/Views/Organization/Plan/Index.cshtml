@@ -79,6 +79,13 @@
             @Html.AntiForgeryToken()
             <button class="btn btn-outline-secondary btn-sm" type="submit">Cancel pending payment</button>
         </form>
+        @if (Model.PendingPlan.Status == "PlanSelected" || Model.PendingPlan.Status == "PendingPayment")
+        {
+            <div class="alert alert-info w-100 mb-0" role="alert">
+                <strong>Checkout usually takes a few seconds, but may take up to 30 seconds.</strong>
+                Please keep this page open until payment is complete and your subscription is confirmed.
+            </div>
+        }
     </div>
 }
 
