@@ -313,7 +313,10 @@ namespace Billing.Controllers
             try
             {
                 var organization = await _tenantProvisioningService
-                    .CreateOrganizationAsync(model, createdBy: "platform-admin", tenantIsActive:false);
+                    // Organizations created by a signed-in ClassLift administrator
+                    // already have an approved tenant, so they do not wait for
+                    // public-signup email verification before becoming active.
+                    .CreateOrganizationAsync(model, createdBy: "platform-admin", tenantIsActive: true);
 
                 await _tenantProvisioningService.SeedSharedAccountsAsync(organization);
 
