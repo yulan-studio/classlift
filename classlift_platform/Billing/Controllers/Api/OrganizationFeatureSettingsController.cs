@@ -32,7 +32,9 @@ public sealed class OrganizationFeatureSettingsController : ControllerBase
             return NotFound();
 
         var features = await _context.Features
-            .Where(f => f.IsOrganizationConfigurable)
+            .Where(f => f.IsOrganizationConfigurable &&
+                        !_context.AddOns.Any(addOn =>
+                            addOn.FeatureId == f.FeatureId && addOn.IsActive))
             .ToListAsync();
 
         var featureIds = features.Select(f => f.FeatureId).ToList();
@@ -61,7 +63,11 @@ public sealed class OrganizationFeatureSettingsController : ControllerBase
             return NotFound();
 
         var feature = await _context.Features
-            .SingleOrDefaultAsync(f => f.FeatureKey == featureKey && f.IsOrganizationConfigurable);
+            .SingleOrDefaultAsync(f =>
+                f.FeatureKey == featureKey &&
+                f.IsOrganizationConfigurable &&
+                !_context.AddOns.Any(addOn =>
+                    addOn.FeatureId == f.FeatureId && addOn.IsActive));
         if (feature == null)
             return NotFound();
 
