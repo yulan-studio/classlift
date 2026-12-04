@@ -34,11 +34,13 @@ else
         .OrderBy(feature => string.Equals(feature.FeatureKey, Core.FeatureCodes.CoachPrivateCourseManagement, StringComparison.OrdinalIgnoreCase) ? 0 :
             string.Equals(feature.FeatureKey, Core.FeatureCodes.StudentScheduleRequest, StringComparison.OrdinalIgnoreCase) ? 1 : 2)
         .ToList();
+    var coachManagementEnabled = orderedFeatures.Any(feature =>
+        string.Equals(feature.FeatureKey, Core.FeatureCodes.CoachPrivateCourseManagement, StringComparison.OrdinalIgnoreCase)
+        && feature.IsEnabled);
 
     foreach (var feature in orderedFeatures)
     {
         var isStudentScheduleRequest = string.Equals(feature.FeatureKey, Core.FeatureCodes.StudentScheduleRequest, StringComparison.OrdinalIgnoreCase);
-        var coachManagementEnabled = CurrentTenant.HasFeature(Core.FeatureCodes.CoachPrivateCourseManagement);
         var isDependencyLocked = isStudentScheduleRequest && !coachManagementEnabled;
         var featureName = feature.FeatureName;
         var featureDescription = feature.Description;
