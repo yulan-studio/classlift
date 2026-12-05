@@ -506,7 +506,11 @@ public sealed class StripeService
         local ??= await EnsurePlanSubscriptionFromInvoiceAsync(invoice, subscriptionId, cancellationToken);
         if (local == null) return;
         var wasPastDue = local.Status == SubscriptionStatus.PastDue;
-        local.Status = SubscriptionStatus.Active;
+        var isTrial = local.IsTrial == 1 &&
+                      local.TrialEndDate.HasValue &&
+                      local.TrialEndDate.Value > DateTime.UtcNow;
+        if (!isTrial)
+            local.Status = SubscriptionStatus.Active;
         local.LastBilledDate = DateTime.UtcNow;
         if (!wasPastDue)
         {
@@ -550,6 +554,9 @@ public sealed class StripeService
         if (existing != null) return existing;
 
         var now = DateTime.UtcNow;
+        var isInitialSubscription = metadata.TryGetValue("is_initial_subscription", out var initialValue) &&
+                                    bool.TryParse(initialValue, out var initial) && initial;
+        var trialEnd = now.AddDays(30);
         var current = await _db.OrganizationSubscriptions
             .Where(s => s.OrganizationId == organizationId &&
                         (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
@@ -568,9 +575,11 @@ public sealed class StripeService
             OrganizationId = organizationId,
             PlanId = planId,
             StartDate = now,
-            Status = SubscriptionStatus.Active,
-            IsTrial = 0,
-            ActivatedAt = now,
+            Status = isInitialSubscription ? SubscriptionStatus.Trial : SubscriptionStatus.Active,
+            IsTrial = isInitialSubscription ? (sbyte)1 : (sbyte)0,
+            TrialStartDate = isInitialSubscription ? now : null,
+            TrialEndDate = isInitialSubscription ? trialEnd : null,
+            ActivatedAt = isInitialSubscription ? null : now,
             AutoRenew = 1,
             CurrentPeriodEnd = invoice.PeriodEnd == default
                 ? now.AddMonths(1)
@@ -755,7 +764,8 @@ public sealed class StripeService
         if (local == null) return;
         local.Status = stripeSubscription.Status switch
         {
-            "active" or "trialing" => SubscriptionStatus.Active,
+            "active" => SubscriptionStatus.Active,
+            "trialing" => SubscriptionStatus.Trial,
             "canceled" => SubscriptionStatus.Cancelled,
             _ => SubscriptionStatus.Expired
         };

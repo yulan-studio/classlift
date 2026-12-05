@@ -749,7 +749,7 @@ namespace Billing.Migrations
                     b.Property<string>("Status")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
-                        .HasColumnType("enum('Active','Cancelled','Expired')")
+                        .HasColumnType("enum('Active','Trial','Cancelled','Expired')")
                         .HasDefaultValueSql("'Active'");
 
                     b.Property<string>("StripeSubscriptionId")

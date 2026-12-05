@@ -427,7 +427,7 @@ public partial class BillingDbContext : IdentityDbContext
                 .HasColumnType("datetime");
             entity.Property(e => e.Status)
                 .HasDefaultValueSql("'Active'")
-                .HasColumnType("enum('Active','Cancelled','Expired')");
+                .HasColumnType("enum('Active','Trial','Cancelled','Expired')");
             entity.Property(e => e.UpdatedAt)
                 .ValueGeneratedOnAddOrUpdate()
                 .HasColumnType("datetime");
