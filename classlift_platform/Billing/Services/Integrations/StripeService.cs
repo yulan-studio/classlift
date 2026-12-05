@@ -510,7 +510,11 @@ public sealed class StripeService
                       local.TrialEndDate.HasValue &&
                       local.TrialEndDate.Value > DateTime.UtcNow;
         if (!isTrial)
+        {
             local.Status = SubscriptionStatus.Active;
+            // Trial history is retained; only mark the trial as finished.
+            local.IsTrial = 0;
+        }
         local.LastBilledDate = DateTime.UtcNow;
         if (!wasPastDue)
         {
@@ -769,6 +773,11 @@ public sealed class StripeService
             "canceled" => SubscriptionStatus.Cancelled,
             _ => SubscriptionStatus.Expired
         };
+        if (stripeSubscription.Status == "active")
+        {
+            // Keep TrialStartDate/TrialEndDate as historical data.
+            local.IsTrial = 0;
+        }
         local.CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd;
         local.AutoRenew = stripeSubscription.CancelAtPeriodEnd ? (sbyte)0 : (sbyte)1;
         var currentPeriodEnd = stripeSubscription.Items?.Data?
