@@ -765,6 +765,8 @@ public sealed class StripeService
     {
         var local = await _db.OrganizationSubscriptions.SingleOrDefaultAsync(
             s => s.StripeSubscriptionId == stripeSubscription.Id, cancellationToken);
+        if (local == null)
+            local = await EnsurePlanSubscriptionFromStripeAsync(stripeSubscription, cancellationToken);
         if (local == null) return;
         local.Status = stripeSubscription.Status switch
         {
@@ -807,6 +809,62 @@ public sealed class StripeService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<OrganizationSubscription?> EnsurePlanSubscriptionFromStripeAsync(
+        Subscription stripeSubscription,
+        CancellationToken cancellationToken)
+    {
+        var metadata = stripeSubscription.Metadata;
+        if (metadata == null ||
+            !metadata.TryGetValue("organization_id", out var organizationValue) ||
+            !int.TryParse(organizationValue, out var organizationId) ||
+            !metadata.TryGetValue("plan_id", out var planValue) ||
+            !int.TryParse(planValue, out var planId))
+            return null;
+
+        var plan = await _db.Subscriptionplans.SingleOrDefaultAsync(
+            p => p.PlanId == planId && p.IsActive, cancellationToken);
+        if (plan == null) return null;
+
+        var existing = await _db.OrganizationSubscriptions.SingleOrDefaultAsync(
+            s => s.StripeSubscriptionId == stripeSubscription.Id, cancellationToken);
+        if (existing != null) return existing;
+
+        var now = DateTime.UtcNow;
+        var isTrial = stripeSubscription.Status == "trialing";
+        var subscription = new OrganizationSubscription
+        {
+            OrganizationId = organizationId,
+            PlanId = planId,
+            StartDate = now,
+            Status = isTrial ? SubscriptionStatus.Trial : SubscriptionStatus.Active,
+            IsTrial = isTrial ? (sbyte)1 : (sbyte)0,
+            TrialStartDate = isTrial ? now : null,
+            TrialEndDate = isTrial ? stripeSubscription.TrialEnd?.ToUniversalTime() : null,
+            ActivatedAt = isTrial ? null : now,
+            AutoRenew = stripeSubscription.CancelAtPeriodEnd ? (sbyte)0 : (sbyte)1,
+            CurrentPeriodEnd = stripeSubscription.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd,
+            MonthlyPricePerCoach = plan.PricePerCoach,
+            StripeSubscriptionId = stripeSubscription.Id,
+            CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd,
+            CreatedAt = now
+        };
+        _db.OrganizationSubscriptions.Add(subscription);
+        var organization = await _db.Organizations.SingleAsync(
+            o => o.OrganizationId == organizationId, cancellationToken);
+        organization.CurrentPlanId = planId;
+        organization.UpdatedAt = now;
+        var pendingChange = await FindPendingPlanChangeAsync(
+            metadata, organizationId, planId, cancellationToken);
+        if (pendingChange != null)
+        {
+            pendingChange.Status = "Paid";
+            pendingChange.StripeSubscriptionId = stripeSubscription.Id;
+            pendingChange.CompletedAt = now;
+        }
+        await _db.SaveChangesAsync(cancellationToken);
+        return subscription;
     }
 
     /// <summary>
@@ -1178,6 +1236,8 @@ public sealed class StripeService
     {
         var local = await _db.OrganizationAddOnSubscriptions.SingleOrDefaultAsync(
             s => s.StripeSubscriptionId == stripeSubscription.Id, cancellationToken);
+        if (local == null)
+            local = await EnsureAddOnSubscriptionFromStripeAsync(stripeSubscription, cancellationToken);
         if (local == null) return;
 
         local.Status = MapStripeSubscriptionStatus(stripeSubscription.Status);
@@ -1194,6 +1254,53 @@ public sealed class StripeService
 
         await _db.SaveChangesAsync(cancellationToken);
         await SyncAddOnFeatureSettingAsync(local, cancellationToken);
+    }
+
+    private async Task<OrganizationAddOnSubscription?> EnsureAddOnSubscriptionFromStripeAsync(
+        Subscription stripeSubscription,
+        CancellationToken cancellationToken)
+    {
+        var metadata = stripeSubscription.Metadata;
+        if (metadata == null ||
+            !metadata.TryGetValue("organization_id", out var organizationValue) ||
+            !int.TryParse(organizationValue, out var organizationId) ||
+            !metadata.TryGetValue("addon_key", out var addOnKey))
+            return null;
+
+        var addOn = await _db.AddOns.SingleOrDefaultAsync(
+            a => a.AddOnKey == addOnKey && a.IsActive, cancellationToken);
+        if (addOn == null) return null;
+
+        var planSubscription = await _db.OrganizationSubscriptions
+            .Where(s => s.OrganizationId == organizationId &&
+                        (s.Status == SubscriptionStatus.Active || s.Status == SubscriptionStatus.Trial))
+            .OrderByDescending(s => s.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        if (planSubscription == null || !await _db.PlanAddOnEligibilities.AnyAsync(
+                e => e.PlanId == planSubscription.PlanId && e.AddOnId == addOn.AddOnId && e.IsEligible,
+                cancellationToken))
+            return null;
+
+        var now = DateTime.UtcNow;
+        var isTrial = stripeSubscription.Status == "trialing";
+        var subscription = new OrganizationAddOnSubscription
+        {
+            OrganizationId = organizationId,
+            AddOnId = addOn.AddOnId,
+            Status = isTrial ? AddOnStatus.Trial : AddOnStatus.Active,
+            StartDate = now,
+            CurrentPeriodEnd = stripeSubscription.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd,
+            MonthlyPrice = addOn.MonthlyPrice,
+            Currency = addOn.Currency,
+            BillingCycle = addOn.BillingCycle,
+            AutoRenew = !stripeSubscription.CancelAtPeriodEnd,
+            CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd,
+            StripeSubscriptionId = stripeSubscription.Id,
+            CreatedAt = now
+        };
+        _db.OrganizationAddOnSubscriptions.Add(subscription);
+        await _db.SaveChangesAsync(cancellationToken);
+        return subscription;
     }
 
     /// <summary>
