@@ -950,7 +950,10 @@ public sealed class StripeService
         if (local == null) return;
 
         var wasPastDue = local.Status == AddOnStatus.PastDue;
-        local.Status = AddOnStatus.Active;
+        // The first invoice can arrive while Stripe is still in trialing.
+        // Keep Trial until customer.subscription.updated reports active.
+        if (local.Status != AddOnStatus.Trial)
+            local.Status = AddOnStatus.Active;
         local.CancelledAt = null;
         local.EndDate = null;
         local.UpdatedAt = DateTime.UtcNow;
@@ -996,11 +999,14 @@ public sealed class StripeService
         if (existing != null) return existing;
 
         var now = DateTime.UtcNow;
+        var isInitialAddOnSubscription = metadata.TryGetValue(
+            "is_initial_addon_subscription", out var initialValue) &&
+            bool.TryParse(initialValue, out var initial) && initial;
         var subscription = new OrganizationAddOnSubscription
         {
             OrganizationId = organizationId,
             AddOnId = addOn.AddOnId,
-            Status = AddOnStatus.Active,
+            Status = isInitialAddOnSubscription ? AddOnStatus.Trial : AddOnStatus.Active,
             StartDate = now,
             CurrentPeriodEnd = invoice.PeriodEnd == default ? now.AddMonths(1) : invoice.PeriodEnd.ToUniversalTime(),
             MonthlyPrice = addOn.MonthlyPrice,
@@ -1310,7 +1316,8 @@ public sealed class StripeService
 
     private static string MapStripeSubscriptionStatus(string? status) => status switch
     {
-        "active" or "trialing" => AddOnStatus.Active,
+        "active" => AddOnStatus.Active,
+        "trialing" => AddOnStatus.Trial,
         "past_due" or "unpaid" => AddOnStatus.PastDue,
         "canceled" or "incomplete_expired" => AddOnStatus.Cancelled,
         _ => AddOnStatus.PastDue
