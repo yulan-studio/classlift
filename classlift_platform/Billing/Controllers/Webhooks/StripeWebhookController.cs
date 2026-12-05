@@ -2,8 +2,10 @@ using Billing.Models;
 using Billing.Constants;
 using Billing.Services.Integrations;
 using Billing.Services.Billing;
+using Billing.Data;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Stripe;
 using Stripe.Checkout;
 
@@ -18,15 +20,18 @@ public sealed class StripeWebhookController : Controller
     private readonly StripeService _stripe;
     private readonly OrganizationService _organizationService;
     private readonly ILogger<StripeWebhookController> _logger;
+    private readonly BillingDbContext _db;
 
     public StripeWebhookController(
         StripeService stripe,
         OrganizationService organizationService,
-        ILogger<StripeWebhookController> logger)
+        ILogger<StripeWebhookController> logger,
+        BillingDbContext db)
     {
         _stripe = stripe;
         _organizationService = organizationService;
         _logger = logger;
+        _db = db;
     }
 
     [HttpPost]
@@ -49,6 +54,17 @@ public sealed class StripeWebhookController : Controller
                 stripeEvent.Id,
                 stripeEvent.Type,
                 payload.Length);
+
+            // Stripe may retry the same event when the previous response timed out.
+            // EventId is the event-level idempotency key; business keys below still
+            // protect subscriptions and invoices independently.
+            if (await _db.StripeWebhookEvents.AnyAsync(
+                    e => e.EventId == stripeEvent.Id, cancellationToken))
+            {
+                _logger.LogInformation(
+                    "Ignoring duplicate Stripe webhook. EventId={EventId}", stripeEvent.Id);
+                return Ok();
+            }
 
             if (stripeEvent.Type == "checkout.session.completed" && stripeEvent.Data.Object is Session session)
 			{
@@ -118,6 +134,16 @@ public sealed class StripeWebhookController : Controller
 				else
 					_logger.LogInformation("Ignoring customer.subscription.deleted outside a supported billing scope. EventId={EventId}", stripeEvent.Id);
 			}
+            // Record only after the business handler succeeds. If processing fails,
+            // Stripe can retry the event instead of seeing a false success record.
+            _db.StripeWebhookEvents.Add(new StripeWebhookEvent
+            {
+                EventId = stripeEvent.Id,
+                EventType = stripeEvent.Type,
+                ReceivedAt = DateTime.UtcNow,
+                ProcessedAt = DateTime.UtcNow
+            });
+            await _db.SaveChangesAsync(cancellationToken);
             return Ok();
         }
         catch (StripeException ex)

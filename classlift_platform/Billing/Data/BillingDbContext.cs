@@ -52,6 +52,7 @@ public partial class BillingDbContext : IdentityDbContext
     public virtual DbSet<Subscriptionplan> Subscriptionplans { get; set; }
 
     public virtual DbSet<Tenantregistry> Tenantregistries { get; set; }
+    public virtual DbSet<StripeWebhookEvent> StripeWebhookEvents { get; set; }
 
     //    protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
     //#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
@@ -64,6 +65,18 @@ public partial class BillingDbContext : IdentityDbContext
         modelBuilder
             .UseCollation("utf8mb4_0900_ai_ci")
             .HasCharSet("utf8mb4");
+
+        // One row per successfully processed Stripe event. EventId is the
+        // primary key so the same webhook cannot be recorded twice.
+        modelBuilder.Entity<StripeWebhookEvent>(entity =>
+        {
+            entity.HasKey(e => e.EventId).HasName("PRIMARY");
+            entity.ToTable("stripe_webhook_events");
+            entity.Property(e => e.EventId).HasMaxLength(255);
+            entity.Property(e => e.EventType).HasMaxLength(100).IsRequired();
+            entity.Property(e => e.ReceivedAt).HasColumnType("datetime");
+            entity.Property(e => e.ProcessedAt).HasColumnType("datetime");
+        });
 
 
         modelBuilder.Entity<BillingRun>(entity =>

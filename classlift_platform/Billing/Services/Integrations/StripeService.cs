@@ -503,6 +503,8 @@ public sealed class StripeService
         // 并把 PendingPlanChange 标记为 Paid。
         // 如果 checkout.session.completed 已经先完成，local 不为空，下面的补建方法
         // 不会执行；本次只更新订阅状态并写入本地 invoice/payment。
+        // invoice.paid may arrive before checkout.session.completed. Recover the
+        // local subscription from Stripe metadata instead of dropping the event.
         local ??= await EnsurePlanSubscriptionFromInvoiceAsync(invoice, subscriptionId, cancellationToken);
         if (local == null) return;
         var wasPastDue = local.Status == SubscriptionStatus.PastDue;
@@ -512,7 +514,7 @@ public sealed class StripeService
         if (!isTrial)
         {
             local.Status = SubscriptionStatus.Active;
-            // Trial history is retained; only mark the trial as finished.
+            // Keep both trial dates as history; only mark the trial as finished.
             local.IsTrial = 0;
         }
         local.LastBilledDate = DateTime.UtcNow;
@@ -1242,6 +1244,8 @@ public sealed class StripeService
     {
         var local = await _db.OrganizationAddOnSubscriptions.SingleOrDefaultAsync(
             s => s.StripeSubscriptionId == stripeSubscription.Id, cancellationToken);
+        // customer.subscription.updated can arrive before checkout.session.completed.
+        // Reconstruct the local record from Stripe metadata when that happens.
         if (local == null)
             local = await EnsureAddOnSubscriptionFromStripeAsync(stripeSubscription, cancellationToken);
         if (local == null) return;
@@ -1249,7 +1253,7 @@ public sealed class StripeService
         local.Status = MapStripeSubscriptionStatus(stripeSubscription.Status);
         if (stripeSubscription.Status == "active")
         {
-            // Keep trial dates as historical data.
+            // Keep Add-on trial dates as historical data; only clear the flag.
             local.IsTrial = 0;
         }
         local.CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd;
@@ -1293,6 +1297,8 @@ public sealed class StripeService
             return null;
 
         var now = DateTime.UtcNow;
+        // Stripe is authoritative for the current state. A trialing event creates
+        // a Trial record; an active event creates an already-converted Active record.
         var isTrial = stripeSubscription.Status == "trialing";
         var subscription = new OrganizationAddOnSubscription
         {

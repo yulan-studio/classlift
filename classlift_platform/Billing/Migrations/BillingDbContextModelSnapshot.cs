@@ -1049,6 +1049,29 @@ namespace Billing.Migrations
                     b.ToTable("promotions", (string)null);
                 });
 
+            modelBuilder.Entity("Billing.Models.StripeWebhookEvent", b =>
+                {
+                    b.Property<string>("EventId")
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)");
+
+                    b.Property<string>("EventType")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)");
+
+                    b.Property<DateTime>("ProcessedAt")
+                        .HasColumnType("datetime");
+
+                    b.Property<DateTime>("ReceivedAt")
+                        .HasColumnType("datetime");
+
+                    b.HasKey("EventId")
+                        .HasName("PRIMARY");
+
+                    b.ToTable("stripe_webhook_events", (string)null);
+                });
+
             modelBuilder.Entity("Billing.Models.SubscriptionCancellationRequest", b =>
                 {
                     b.Property<int>("SubscriptionCancellationRequestId")
