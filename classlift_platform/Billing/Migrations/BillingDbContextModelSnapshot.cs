@@ -574,6 +574,9 @@ namespace Billing.Migrations
                     b.Property<DateTime?>("EndDate")
                         .HasColumnType("datetime");
 
+                    b.Property<sbyte>("IsTrial")
+                        .HasColumnType("tinyint");
+
                     b.Property<decimal>("MonthlyPrice")
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
@@ -595,6 +598,12 @@ namespace Billing.Migrations
                     b.Property<string>("StripeSubscriptionId")
                         .HasMaxLength(255)
                         .HasColumnType("varchar(255)");
+
+                    b.Property<DateTime?>("TrialEndDate")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<DateTime?>("TrialStartDate")
+                        .HasColumnType("datetime(6)");
 
                     b.Property<DateTime?>("UpdatedAt")
                         .ValueGeneratedOnAddOrUpdate()

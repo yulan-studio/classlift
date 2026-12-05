@@ -6,6 +6,9 @@ public partial class OrganizationAddOnSubscription
     public int OrganizationId { get; set; }
     public int AddOnId { get; set; }
     public string Status { get; set; } = null!;
+    public sbyte IsTrial { get; set; }
+    public DateTime? TrialStartDate { get; set; }
+    public DateTime? TrialEndDate { get; set; }
     public DateTime StartDate { get; set; }
     public DateTime? EndDate { get; set; }
     public DateTime? CurrentPeriodEnd { get; set; }

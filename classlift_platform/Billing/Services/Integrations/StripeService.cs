@@ -972,6 +972,9 @@ public sealed class StripeService
             OrganizationId = organizationId,
             AddOnId = addOn.AddOnId,
             Status = isInitialAddOnSubscription ? AddOnStatus.Trial : AddOnStatus.Active,
+            IsTrial = isInitialAddOnSubscription ? (sbyte)1 : (sbyte)0,
+            TrialStartDate = isInitialAddOnSubscription ? now : null,
+            TrialEndDate = isInitialAddOnSubscription ? now.AddDays(30) : null,
             StartDate = now,
             // 首次创建时直接保存 Stripe 的周期结束时间；只有 Stripe 没有返回时
             // 才使用临时兜底值，后续 Webhook 会再次同步真实值。
@@ -1065,6 +1068,9 @@ public sealed class StripeService
             OrganizationId = organizationId,
             AddOnId = addOn.AddOnId,
             Status = isInitialAddOnSubscription ? AddOnStatus.Trial : AddOnStatus.Active,
+            IsTrial = isInitialAddOnSubscription ? (sbyte)1 : (sbyte)0,
+            TrialStartDate = isInitialAddOnSubscription ? now : null,
+            TrialEndDate = isInitialAddOnSubscription ? now.AddDays(30) : null,
             StartDate = now,
             CurrentPeriodEnd = invoice.PeriodEnd == default ? now.AddMonths(1) : invoice.PeriodEnd.ToUniversalTime(),
             MonthlyPrice = addOn.MonthlyPrice,
@@ -1241,6 +1247,11 @@ public sealed class StripeService
         if (local == null) return;
 
         local.Status = MapStripeSubscriptionStatus(stripeSubscription.Status);
+        if (stripeSubscription.Status == "active")
+        {
+            // Keep trial dates as historical data.
+            local.IsTrial = 0;
+        }
         local.CancelAtPeriodEnd = stripeSubscription.CancelAtPeriodEnd;
         
         // 周期时间保存在 Subscription Item 中。
@@ -1288,6 +1299,9 @@ public sealed class StripeService
             OrganizationId = organizationId,
             AddOnId = addOn.AddOnId,
             Status = isTrial ? AddOnStatus.Trial : AddOnStatus.Active,
+            IsTrial = isTrial ? (sbyte)1 : (sbyte)0,
+            TrialStartDate = isTrial ? now : null,
+            TrialEndDate = isTrial ? stripeSubscription.TrialEnd?.ToUniversalTime() : null,
             StartDate = now,
             CurrentPeriodEnd = stripeSubscription.Items?.Data?.FirstOrDefault()?.CurrentPeriodEnd,
             MonthlyPrice = addOn.MonthlyPrice,
