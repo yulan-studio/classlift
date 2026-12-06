@@ -481,6 +481,15 @@ public sealed class StripeService
         pendingChange.StripeSubscriptionId = session.SubscriptionId;
         pendingChange.CompletedAt = now;
         await _db.SaveChangesAsync(cancellationToken);
+        AddPlanSubscriptionEvent(
+            organizationId,
+            subscription.OrganizationSubscriptionId,
+            isInitialSubscription ? SubscriptionEventTypes.TrialStarted : SubscriptionEventTypes.Created,
+            null,
+            subscription.Status,
+            planId,
+            "Created from Stripe checkout.");
+        await _db.SaveChangesAsync(cancellationToken);
     }
 
     /// <summary>
@@ -508,6 +517,7 @@ public sealed class StripeService
         local ??= await EnsurePlanSubscriptionFromInvoiceAsync(invoice, subscriptionId, cancellationToken);
         if (local == null) return;
         var wasPastDue = local.Status == SubscriptionStatus.PastDue;
+        var oldStatus = local.Status;
         var isTrial = local.IsTrial == 1 &&
                       local.TrialEndDate.HasValue &&
                       local.TrialEndDate.Value > DateTime.UtcNow;
@@ -517,6 +527,13 @@ public sealed class StripeService
             // Keep both trial dates as history; only mark the trial as finished.
             local.IsTrial = 0;
         }
+        if (oldStatus == SubscriptionStatus.Trial && local.Status == SubscriptionStatus.Active)
+            AddPlanSubscriptionEvent(local.OrganizationId, local.OrganizationSubscriptionId,
+                SubscriptionEventTypes.TrialEnded, oldStatus, local.Status, local.PlanId,
+                "Stripe Trial ended.");
+        AddPlanSubscriptionEvent(local.OrganizationId, local.OrganizationSubscriptionId,
+            SubscriptionEventTypes.PaymentReceived, oldStatus, local.Status, local.PlanId,
+            "Stripe invoice.paid received.");
         local.LastBilledDate = DateTime.UtcNow;
         if (!wasPastDue)
         {
@@ -770,6 +787,7 @@ public sealed class StripeService
         if (local == null)
             local = await EnsurePlanSubscriptionFromStripeAsync(stripeSubscription, cancellationToken);
         if (local == null) return;
+        var oldStatus = local.Status;
         local.Status = stripeSubscription.Status switch
         {
             "active" => SubscriptionStatus.Active,
@@ -792,6 +810,17 @@ public sealed class StripeService
             (!local.CurrentPeriodEnd.HasValue || currentPeriodEnd.Value > local.CurrentPeriodEnd.Value))
             local.CurrentPeriodEnd = currentPeriodEnd.Value;
         local.UpdatedAt = DateTime.UtcNow;
+        if (oldStatus != local.Status)
+        {
+            var eventType = oldStatus == SubscriptionStatus.Trial && local.Status == SubscriptionStatus.Active
+                ? SubscriptionEventTypes.TrialEnded
+                : local.Status == SubscriptionStatus.Cancelled
+                    ? SubscriptionEventTypes.Cancelled
+                    : SubscriptionEventTypes.PlanChanged;
+            AddPlanSubscriptionEvent(local.OrganizationId, local.OrganizationSubscriptionId,
+                eventType, oldStatus, local.Status, local.PlanId,
+                "Stripe customer.subscription.updated received.");
+        }
 
         // 同步与当前 Stripe Plan 对应的取消请求。这样页面刷新时可以显示
         // “已安排取消”，而不是等待最终 deleted Webhook 才知道请求已生效。
@@ -888,6 +917,9 @@ public sealed class StripeService
             local.AutoRenew = 0;
             local.EndDate ??= now;
             local.UpdatedAt = now;
+            AddPlanSubscriptionEvent(local.OrganizationId, local.OrganizationSubscriptionId,
+                SubscriptionEventTypes.Cancelled, local.Status, SubscriptionStatus.Cancelled,
+                local.PlanId, "Stripe customer.subscription.deleted received.");
         }
 
         // 一个 Plan 取消请求只对应当前 Stripe Plan Subscription。
@@ -991,6 +1023,15 @@ public sealed class StripeService
         };
 
         _db.OrganizationAddOnSubscriptions.Add(subscription);
+        await _db.SaveChangesAsync(cancellationToken);
+        AddAddOnSubscriptionEvent(
+            organizationId,
+            subscription.OrganizationAddOnSubscriptionId,
+            subscription.AddOnId,
+            isInitialAddOnSubscription ? SubscriptionEventTypes.TrialStarted : SubscriptionEventTypes.Created,
+            null,
+            subscription.Status,
+            "Created from Stripe add-on checkout.");
         await _db.SaveChangesAsync(cancellationToken);
         await SyncAddOnFeatureSettingAsync(subscription, cancellationToken);
     }
@@ -1249,6 +1290,7 @@ public sealed class StripeService
         if (local == null)
             local = await EnsureAddOnSubscriptionFromStripeAsync(stripeSubscription, cancellationToken);
         if (local == null) return;
+        var oldStatus = local.Status;
 
         local.Status = MapStripeSubscriptionStatus(stripeSubscription.Status);
         if (stripeSubscription.Status == "active")
@@ -1266,6 +1308,17 @@ public sealed class StripeService
             local.CurrentPeriodEnd = currentPeriodEnd.Value;
         }
         local.UpdatedAt = DateTime.UtcNow;
+        if (oldStatus != local.Status)
+        {
+            var eventType = oldStatus == AddOnStatus.Trial && local.Status == AddOnStatus.Active
+                ? SubscriptionEventTypes.TrialEnded
+                : local.Status == AddOnStatus.Cancelled
+                    ? SubscriptionEventTypes.Cancelled
+                    : SubscriptionEventTypes.PlanChanged;
+            AddAddOnSubscriptionEvent(local.OrganizationId, local.OrganizationAddOnSubscriptionId,
+                local.AddOnId, eventType, oldStatus, local.Status,
+                "Stripe add-on customer.subscription.updated received.");
+        }
 
         await _db.SaveChangesAsync(cancellationToken);
         await SyncAddOnFeatureSettingAsync(local, cancellationToken);
@@ -1348,6 +1401,9 @@ public sealed class StripeService
             local.CancelledAt ??= now;
             local.EndDate ??= now;
             local.UpdatedAt = now;
+            AddAddOnSubscriptionEvent(local.OrganizationId, local.OrganizationAddOnSubscriptionId,
+                local.AddOnId, SubscriptionEventTypes.Cancelled, local.Status,
+                AddOnStatus.Cancelled, "Stripe add-on customer.subscription.deleted received.");
         }
 
         await _db.SaveChangesAsync(cancellationToken);
@@ -1439,6 +1495,56 @@ public sealed class StripeService
         }
 
         await _db.SaveChangesAsync(cancellationToken);
+    }
+
+    private void AddPlanSubscriptionEvent(
+        int organizationId,
+        int? subscriptionId,
+        string eventType,
+        string? oldStatus,
+        string? newStatus,
+        int? planId,
+        string reason)
+    {
+        _db.SubscriptionEvents.Add(new SubscriptionEvent
+        {
+            OrganizationId = organizationId,
+            Scope = "Plan",
+            OrganizationSubscriptionId = subscriptionId,
+            EventType = eventType,
+            OldStatus = oldStatus,
+            NewStatus = newStatus,
+            NewPlanId = planId,
+            EffectiveAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "stripe-webhook",
+            Reason = reason
+        });
+    }
+
+    private void AddAddOnSubscriptionEvent(
+        int organizationId,
+        int? subscriptionId,
+        int addOnId,
+        string eventType,
+        string? oldStatus,
+        string? newStatus,
+        string reason)
+    {
+        _db.SubscriptionEvents.Add(new SubscriptionEvent
+        {
+            OrganizationId = organizationId,
+            Scope = "AddOn",
+            OrganizationAddOnSubscriptionId = subscriptionId,
+            AddOnId = addOnId,
+            EventType = eventType,
+            OldStatus = oldStatus,
+            NewStatus = newStatus,
+            EffectiveAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "stripe-webhook",
+            Reason = reason
+        });
     }
 
     private static string MapStripeSubscriptionStatus(string? status) => status switch

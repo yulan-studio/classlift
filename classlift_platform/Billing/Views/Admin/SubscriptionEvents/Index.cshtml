@@ -13,6 +13,8 @@
                 <th>ID</th>
                 <th>Organization</th>
                 <th>Event Type</th>
+                <th>Scope</th>
+                <th>Add-on</th>
                 <th>Old Plan</th>
                 <th>New Plan</th>
                 <th>Old Status</th>
@@ -29,6 +31,8 @@
                     <td>@item.SubscriptionEventId</td>
                     <td>@item.Organization?.OrganizationName</td>
                     <td>@item.EventType</td>
+                    <td>@item.Scope</td>
+                    <td>@item.AddOn?.Name</td>
                     <td>@item.OldPlan?.PlanName</td>
                     <td>@item.NewPlan?.PlanName</td>
                     <td>@item.OldStatus</td>

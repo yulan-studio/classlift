@@ -108,6 +108,22 @@ public class OrganizationService
             subscription.CancelAtPeriodEnd = true;
             subscription.AutoRenew = 0;
             subscription.UpdatedAt = DateTime.UtcNow;
+
+
+            _context.SubscriptionEvents.Add(new SubscriptionEvent
+            {
+                OrganizationId = organizationId,
+                Scope = "Plan",
+                OrganizationSubscriptionId = subscription.OrganizationSubscriptionId,
+                EventType = SubscriptionEventTypes.CancellationRequested,
+                OldStatus = subscription.Status,
+                NewStatus = subscription.Status,
+                NewPlanId = subscription.PlanId,
+                EffectiveAt = DateTime.UtcNow,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = "organization-admin",
+                Reason = "Plan cancellation scheduled at period end."
+            });
         }
         catch (Exception ex)
         {
@@ -214,6 +230,20 @@ public class OrganizationService
         subscription.CancelAtPeriodEnd = true;
         subscription.AutoRenew = false;
         subscription.UpdatedAt = DateTime.UtcNow;
+        _context.SubscriptionEvents.Add(new SubscriptionEvent
+        {
+            OrganizationId = organizationId,
+            Scope = "AddOn",
+            OrganizationAddOnSubscriptionId = subscription.OrganizationAddOnSubscriptionId,
+            AddOnId = subscription.AddOnId,
+            EventType = SubscriptionEventTypes.CancellationRequested,
+            OldStatus = subscription.Status,
+            NewStatus = subscription.Status,
+            EffectiveAt = DateTime.UtcNow,
+            CreatedAt = DateTime.UtcNow,
+            CreatedBy = "organization-admin",
+            Reason = "Add-on cancellation scheduled at period end."
+        });
         await _context.SaveChangesAsync(cancellationToken);
     }
 

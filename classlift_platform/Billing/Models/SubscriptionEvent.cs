@@ -9,7 +9,13 @@ public partial class SubscriptionEvent
 
     public int OrganizationId { get; set; }
 
+    public string Scope { get; set; } = "Plan";
+
     public int? OrganizationSubscriptionId { get; set; }
+
+    public int? OrganizationAddOnSubscriptionId { get; set; }
+
+    public int? AddOnId { get; set; }
 
     public string EventType { get; set; } = null!;
 
@@ -36,4 +42,8 @@ public partial class SubscriptionEvent
     public virtual Organization Organization { get; set; } = null!;
 
     public virtual OrganizationSubscription? OrganizationSubscription { get; set; }
+
+    public virtual OrganizationAddOnSubscription? OrganizationAddOnSubscription { get; set; }
+
+    public virtual AddOn? AddOn { get; set; }
 }

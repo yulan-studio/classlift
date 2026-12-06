@@ -22,6 +22,7 @@ namespace Billing.Controllers
                 .Include(e => e.OrganizationSubscription)
                 .Include(e => e.OldPlan)
                 .Include(e => e.NewPlan)
+                .Include(e => e.AddOn)
                 .OrderByDescending(e => e.EffectiveAt)
                 .ToListAsync();
 
@@ -36,6 +37,7 @@ namespace Billing.Controllers
                 .Include(e => e.OrganizationSubscription)
                 .Include(e => e.OldPlan)
                 .Include(e => e.NewPlan)
+                .Include(e => e.AddOn)
                 .FirstOrDefaultAsync(e => e.SubscriptionEventId == id);
 
             if (subscriptionEvent == null)

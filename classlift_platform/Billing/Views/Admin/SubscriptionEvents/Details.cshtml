@@ -15,6 +15,9 @@
         <div class="card-body">
             <p><strong>Organization:</strong> @Model.Organization?.OrganizationName</p>
             <p><strong>Subscription ID:</strong> @Model.OrganizationSubscriptionId</p>
+            <p><strong>Scope:</strong> @Model.Scope</p>
+            <p><strong>Add-on:</strong> @(Model.AddOn?.Name ?? "None")</p>
+            <p><strong>Add-on Subscription ID:</strong> @Model.OrganizationAddOnSubscriptionId</p>
             <p><strong>Event Type:</strong> @Model.EventType</p>
 
             <hr />
