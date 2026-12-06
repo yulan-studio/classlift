@@ -1010,9 +1010,9 @@ public sealed class StripeService
             TrialStartDate = isInitialAddOnSubscription ? now : null,
             TrialEndDate = isInitialAddOnSubscription ? now.AddDays(30) : null,
             StartDate = now,
-            // 首次创建时直接保存 Stripe 的周期结束时间；只有 Stripe 没有返回时
-            // 才使用临时兜底值，后续 Webhook 会再次同步真实值。
-            CurrentPeriodEnd = stripeCurrentPeriodEnd ?? now.AddMonths(1),
+            // Add-on 按月计费。Trial/Checkout 阶段 Stripe 的 item 周期值
+            // 可能为空、等于 StartDate 或尚未同步，因此本地先使用一个月后的日期。
+            CurrentPeriodEnd = now.AddMonths(1),
             MonthlyPrice = addOn.MonthlyPrice,
             Currency = addOn.Currency,
             BillingCycle = addOn.BillingCycle,
@@ -1115,7 +1115,9 @@ public sealed class StripeService
             TrialStartDate = isInitialAddOnSubscription ? now : null,
             TrialEndDate = isInitialAddOnSubscription ? now.AddDays(30) : null,
             StartDate = now,
-            CurrentPeriodEnd = invoice.PeriodEnd == default ? now.AddMonths(1) : invoice.PeriodEnd.ToUniversalTime(),
+            CurrentPeriodEnd = invoice.PeriodEnd == default || invoice.PeriodEnd.ToUniversalTime() <= now
+                ? now.AddMonths(1)
+                : invoice.PeriodEnd.ToUniversalTime(),
             MonthlyPrice = addOn.MonthlyPrice,
             Currency = addOn.Currency,
             BillingCycle = addOn.BillingCycle,
@@ -1303,9 +1305,14 @@ public sealed class StripeService
         // 周期时间保存在 Subscription Item 中。
         var currentPeriodEnd = stripeSubscription.Items?.Data?
             .FirstOrDefault()?.CurrentPeriodEnd;
-        if (currentPeriodEnd.HasValue)
+        if (currentPeriodEnd.HasValue && currentPeriodEnd.Value > DateTime.UtcNow)
         {
             local.CurrentPeriodEnd = currentPeriodEnd.Value;
+        }
+        else
+        {
+            // 保证本地 Add-on 周期不会退回到 StartDate 或过去时间。
+            local.CurrentPeriodEnd = local.StartDate.AddMonths(1);
         }
         local.UpdatedAt = DateTime.UtcNow;
         if (oldStatus != local.Status)
