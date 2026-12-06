@@ -621,6 +621,8 @@ public partial class BillingDbContext : IdentityDbContext
 
             entity.HasIndex(e => e.OrganizationSubscriptionId, "IDX_SubEvents_SubscriptionID");
 
+            entity.HasIndex(e => e.OrganizationAddOnSubscriptionId, "IDX_SubEvents_AddOnSubscriptionID");
+
             entity.Property(e => e.SubscriptionEventId).HasColumnName("SubscriptionEventID");
             entity.Property(e => e.CreatedAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
@@ -629,13 +631,16 @@ public partial class BillingDbContext : IdentityDbContext
             entity.Property(e => e.EffectiveAt)
                 .HasDefaultValueSql("CURRENT_TIMESTAMP")
                 .HasColumnType("datetime");
-            entity.Property(e => e.EventType).HasColumnType("enum('Created','Activated','PlanChanged','Cancelled','Expired','Suspended','Reactivated','TrialStarted','TrialEnded','PaymentReceived')");
+            entity.Property(e => e.EventType).HasColumnType("enum('Created','Activated','PlanChanged','Cancelled','Expired','Suspended','Reactivated','TrialStarted','TrialEnded','PaymentReceived','PaymentFailed','CancellationRequested')");
             entity.Property(e => e.NewPlanId).HasColumnName("NewPlanID");
             entity.Property(e => e.NewStatus).HasMaxLength(50);
             entity.Property(e => e.OldPlanId).HasColumnName("OldPlanID");
             entity.Property(e => e.OldStatus).HasMaxLength(50);
             entity.Property(e => e.OrganizationId).HasColumnName("OrganizationID");
             entity.Property(e => e.OrganizationSubscriptionId).HasColumnName("OrganizationSubscriptionID");
+            entity.Property(e => e.OrganizationAddOnSubscriptionId).HasColumnName("OrganizationAddOnSubscriptionID");
+            entity.Property(e => e.AddOnId).HasColumnName("AddOnID");
+            entity.Property(e => e.Scope).HasMaxLength(20).HasDefaultValue("Plan");
             entity.Property(e => e.Reason).HasColumnType("text");
 
             entity.HasOne(d => d.NewPlan).WithMany(p => p.SubscriptionEventNewPlans)
@@ -654,6 +659,16 @@ public partial class BillingDbContext : IdentityDbContext
                 .HasForeignKey(d => d.OrganizationSubscriptionId)
                 .OnDelete(DeleteBehavior.SetNull)
                 .HasConstraintName("FK_SubEvents_Subscriptions");
+
+            entity.HasOne(d => d.OrganizationAddOnSubscription).WithMany()
+                .HasForeignKey(d => d.OrganizationAddOnSubscriptionId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_SubEvents_AddOnSubscriptions");
+
+            entity.HasOne(d => d.AddOn).WithMany()
+                .HasForeignKey(d => d.AddOnId)
+                .OnDelete(DeleteBehavior.SetNull)
+                .HasConstraintName("FK_SubEvents_AddOns");
         });
 
         modelBuilder.Entity<Subscriptionplan>(entity =>

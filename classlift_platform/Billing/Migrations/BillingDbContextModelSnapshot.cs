@@ -1196,6 +1196,10 @@ namespace Billing.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("SubscriptionEventId"));
 
+                    b.Property<int?>("AddOnId")
+                        .HasColumnType("int")
+                        .HasColumnName("AddOnID");
+
                     b.Property<DateTime>("CreatedAt")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("datetime")
@@ -1212,7 +1216,7 @@ namespace Billing.Migrations
 
                     b.Property<string>("EventType")
                         .IsRequired()
-                        .HasColumnType("enum('Created','Activated','PlanChanged','Cancelled','Expired','Suspended','Reactivated','TrialStarted','TrialEnded','PaymentReceived')");
+                        .HasColumnType("enum('Created','Activated','PlanChanged','Cancelled','Expired','Suspended','Reactivated','TrialStarted','TrialEnded','PaymentReceived','PaymentFailed','CancellationRequested')");
 
                     b.Property<int?>("NewPlanId")
                         .HasColumnType("int")
@@ -1230,6 +1234,10 @@ namespace Billing.Migrations
                         .HasMaxLength(50)
                         .HasColumnType("varchar(50)");
 
+                    b.Property<int?>("OrganizationAddOnSubscriptionId")
+                        .HasColumnType("int")
+                        .HasColumnName("OrganizationAddOnSubscriptionID");
+
                     b.Property<int>("OrganizationId")
                         .HasColumnType("int")
                         .HasColumnName("OrganizationID");
@@ -1241,12 +1249,23 @@ namespace Billing.Migrations
                     b.Property<string>("Reason")
                         .HasColumnType("text");
 
+                    b.Property<string>("Scope")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Plan");
+
                     b.HasKey("SubscriptionEventId")
                         .HasName("PRIMARY");
+
+                    b.HasIndex("AddOnId");
 
                     b.HasIndex(new[] { "NewPlanId" }, "FK_SubEvents_NewPlan");
 
                     b.HasIndex(new[] { "OldPlanId" }, "FK_SubEvents_OldPlan");
+
+                    b.HasIndex(new[] { "OrganizationAddOnSubscriptionId" }, "IDX_SubEvents_AddOnSubscriptionID");
 
                     b.HasIndex(new[] { "EffectiveAt" }, "IDX_SubEvents_EffectiveAt");
 
@@ -1873,6 +1892,12 @@ namespace Billing.Migrations
 
             modelBuilder.Entity("Billing.Models.SubscriptionEvent", b =>
                 {
+                    b.HasOne("Billing.Models.AddOn", "AddOn")
+                        .WithMany()
+                        .HasForeignKey("AddOnId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_SubEvents_AddOns");
+
                     b.HasOne("Billing.Models.Subscriptionplan", "NewPlan")
                         .WithMany("SubscriptionEventNewPlans")
                         .HasForeignKey("NewPlanId")
@@ -1882,6 +1907,12 @@ namespace Billing.Migrations
                         .WithMany("SubscriptionEventOldPlans")
                         .HasForeignKey("OldPlanId")
                         .HasConstraintName("FK_SubEvents_OldPlan");
+
+                    b.HasOne("Billing.Models.OrganizationAddOnSubscription", "OrganizationAddOnSubscription")
+                        .WithMany()
+                        .HasForeignKey("OrganizationAddOnSubscriptionId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("FK_SubEvents_AddOnSubscriptions");
 
                     b.HasOne("Billing.Models.Organization", "Organization")
                         .WithMany("SubscriptionEvents")
@@ -1896,11 +1927,15 @@ namespace Billing.Migrations
                         .OnDelete(DeleteBehavior.SetNull)
                         .HasConstraintName("FK_SubEvents_Subscriptions");
 
+                    b.Navigation("AddOn");
+
                     b.Navigation("NewPlan");
 
                     b.Navigation("OldPlan");
 
                     b.Navigation("Organization");
+
+                    b.Navigation("OrganizationAddOnSubscription");
 
                     b.Navigation("OrganizationSubscription");
                 });
