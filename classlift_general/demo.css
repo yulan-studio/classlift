@@ -1,0 +1,71 @@
+.demo-banner {
+  min-height: 44px;
+  padding: 10px max(5vw, 24px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  background: #fff1c8;
+  color: #694b00;
+  text-align: center;
+  font-size: 14px;
+  border-bottom: 1px solid #f2d77e;
+}
+
+.demo-banner strong {
+  padding: 4px 9px;
+  border-radius: 7px;
+  background: #694b00;
+  color: #fff;
+  white-space: nowrap;
+}
+
+.classlift-note {
+  padding: 36px max(7vw, 32px);
+  display: flex;
+  align-items: center;
+  gap: 28px;
+  background: #eaf4ff;
+  border-top: 1px solid #cfe4f8;
+  color: var(--ink);
+}
+
+.classlift-note strong {
+  font-size: 20px;
+  white-space: nowrap;
+}
+
+.classlift-note p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.75;
+}
+
+.card-float small {
+  display: block;
+  margin: 2px 0 8px;
+  color: #61758a;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.card-float strong {
+  font-size: 20px;
+}
+
+@media (max-width: 720px) {
+  .demo-banner {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+
+  .classlift-note {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .classlift-note strong { white-space: normal; }
+}
