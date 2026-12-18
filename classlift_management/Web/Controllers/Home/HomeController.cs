@@ -1,5 +1,6 @@
 ﻿using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Core.Constants;
 using Core.Models;
 using Core.R2;
 
@@ -8,7 +9,6 @@ namespace Web.Controllers.Home
     [Authorize]
     public class HomeController : Controller
     {
-        private const string DefaultHomePageUrl = "https://courses.roboturtle.ca/";
         private readonly R2StorageService _storageService;
         private readonly CurrentTenant _currentTenant;
 
@@ -22,7 +22,7 @@ namespace Web.Controllers.Home
 
         public async Task<IActionResult> Index()
         {
-            var pageUrl = DefaultHomePageUrl;
+            var pageUrl = OrganizationHomePageDefaults.Url;
 
             if (!string.IsNullOrWhiteSpace(_currentTenant.DatabaseName))
             {

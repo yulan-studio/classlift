@@ -270,6 +270,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
 ## Authentication and landing page
 
 - After a successful login, Admin, Staff, Coach, Parent, and Child accounts all open the shared Home/Index page. Role-specific pages remain available through navigation after login.
+- If an organization has not configured a Home page URL, its Home/Index page uses the generated general ClassList website at `https://courses.roboturtle.ca/`. An organization that has saved its own Home page URL continues to use that URL.
 
 ## Open questions
 
