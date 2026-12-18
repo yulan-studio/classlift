@@ -17,9 +17,10 @@ function render(){
   $('#detail-tag').textContent=course.tag;$('#detail-title').textContent=format.title;$('#detail-copy').textContent=format.copy;
   $('#detail-list').innerHTML=course.items.map(item=>`<li>${item}</li>`).join('');
   $('#course-input').value=selectedCourse;$('#format-input').value=selectedFormat;
-  $('#language-switch').href=`enroll-en.html?course=${selectedCourse}&format=${selectedFormat}`;
+  const standalone=document.body.classList.contains('standalone-enroll');
+  $('#language-switch').href=`${standalone?'enroll-standalone-en.html':'enroll-en.html'}?course=${selectedCourse}&format=${selectedFormat}`;
   document.title=`${format.title}报名 | BrightPath Learning`;
-  history.replaceState(null,'',`enroll.html?course=${selectedCourse}&format=${selectedFormat}`);
+  history.replaceState(null,'',`${standalone?'enroll-standalone.html':'enroll.html'}?course=${selectedCourse}&format=${selectedFormat}`);
 }
 document.querySelectorAll('[data-course]').forEach(button=>button.addEventListener('click',()=>{selectedCourse=button.dataset.course;render();}));
 document.querySelectorAll('[data-format]').forEach(button=>button.addEventListener('click',()=>{selectedFormat=button.dataset.format;render();}));
