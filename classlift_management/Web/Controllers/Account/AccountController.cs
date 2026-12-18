@@ -29,7 +29,6 @@ namespace Web.Controllers.Account
         private readonly IOrganizationPaymentSettingsService _organizationPaymentSettingsService;
         private const string AdminResetPassword = "hello123!";
         private const long MaxLogoSize = 2 * 1024 * 1024;
-        private const string DefaultHomePageUrl = "https://courses.roboturtle.ca/";
 
         public AccountController(IUserRegistrationService userRegistrationService, SignInManager<Core.Models.User> signInManager, UserManager<Core.Models.User> userManager, ITimeZoneService timeZoneService, AppDbContext dbContext, R2StorageService storageService, CurrentTenant currentTenant, OrganizationTerminologyService terminologyService, IOrganizationEmailSettingsService organizationEmailSettingsService, IOrganizationFeatureSettingsService organizationFeatureSettingsService, IOrganizationPaymentSettingsService organizationPaymentSettingsService)
         {
@@ -559,7 +558,7 @@ namespace Web.Controllers.Account
         {
             var savedUrl = await _storageService.GetTextAsync(GetTenantHomePageUrlKey());
             return string.IsNullOrWhiteSpace(savedUrl)
-                ? DefaultHomePageUrl
+                ? Core.Constants.OrganizationHomePageDefaults.Url
                 : savedUrl.Trim();
         }
 

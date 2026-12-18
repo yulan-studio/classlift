@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Core.Constants;
 
 namespace Core.ViewModels
 {
@@ -7,6 +8,6 @@ namespace Core.ViewModels
         [Required(ErrorMessage = "Please enter the page URL.")]
         [StringLength(2048)]
         [Display(Name = "Page URL")]
-        public string PageUrl { get; set; } = "https://courses.roboturtle.ca/";
+        public string PageUrl { get; set; } = OrganizationHomePageDefaults.Url;
     }
 }
