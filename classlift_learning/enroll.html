@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="报名 BrightPath Learning 数学、英语、编程或科学课程。">
+  <title>课程报名 | BrightPath Learning</title>
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="assets/enroll.css">
+</head>
+<body class="enroll-page">
+  <header class="site-header enroll-header">
+    <a class="brand" href="index.html"><img src="assets/bright-pass-icon.png" alt="" width="48" height="48"><span>BrightPath <b>Learning</b></span></a>
+    <div class="header-actions"><a class="language-switch" id="language-switch" href="enroll-en.html" lang="en">EN</a><a class="back-link" href="index.html#programs">返回课程介绍</a></div>
+  </header>
+  <main>
+    <section class="enroll-hero">
+      <div>
+        <p class="eyebrow">COURSE REGISTRATION</p>
+        <h1>选择适合的课程，<span>迈出下一步。</span></h1>
+        <p>告诉我们学生的学习情况和时间偏好。示例提交不会发送真实数据，正式上线时可接入邮箱或报名系统。</p>
+      </div>
+      <div class="selection-summary" aria-live="polite">
+        <p>当前选择</p><strong id="summary-course">数学课程</strong><span id="summary-format">小组课程</span>
+      </div>
+    </section>
+
+    <section class="enrollment-layout">
+      <aside class="course-picker" aria-label="选择课程">
+        <p class="picker-label">选择学科</p>
+        <div class="course-options">
+          <button type="button" data-course="math"><span>π</span><b>数学</b><small>逻辑 · 计算 · 应用</small></button>
+          <button type="button" data-course="english"><span>Aa</span><b>英语</b><small>阅读 · 写作 · 表达</small></button>
+          <button type="button" data-course="coding"><span>{ }</span><b>计算机编程</b><small>项目 · 算法 · 创造</small></button>
+          <button type="button" data-course="science"><span>⚗</span><b>科学</b><small>探究 · 实验 · 分析</small></button>
+        </div>
+        <p class="picker-label format-title">选择班型</p>
+        <div class="format-options">
+          <button type="button" data-format="group"><b>小组课程</b><small>同伴互动 · 固定节奏</small></button>
+          <button type="button" data-format="private"><b>一对一课程</b><small>个性计划 · 灵活进度</small></button>
+        </div>
+        <div class="course-detail"><p class="tag" id="detail-tag">MATHEMATICS</p><h2 id="detail-title">数学小组课程</h2><p id="detail-copy">在互动练习与同伴讨论中理解数学概念，建立稳定的解题方法。</p><ul id="detail-list"><li>基础巩固与同步提升</li><li>解题策略与思维训练</li><li>课堂反馈与阶段回顾</li></ul></div>
+      </aside>
+
+      <form class="registration-form" id="registration-form">
+        <div class="form-heading"><p class="step-label">报名信息</p><h2>学生基本情况</h2><p>带 * 的项目为必填。我们会先了解需求，再确认适合的课程安排。</p></div>
+        <input type="hidden" name="course" id="course-input"><input type="hidden" name="format" id="format-input">
+        <div class="field-grid">
+          <label>学生姓名 *<input name="studentName" autocomplete="name" required placeholder="请输入学生姓名"></label>
+          <label>目前年级 *<select name="grade" required><option value="">请选择年级</option><option>小学 1–3 年级</option><option>小学 4–6 年级</option><option>初中 7–9 年级</option><option>高中 10–12 年级</option><option>其他 / 待确认</option></select></label>
+          <label>家长 / 联系人姓名 *<input name="guardianName" required placeholder="请输入联系人姓名"></label>
+          <label>联系电话或邮箱 *<input name="contact" required placeholder="方便联系您的方式"></label>
+        </div>
+        <fieldset><legend>希望上课的方式 *</legend><div class="choice-row"><label><input type="radio" name="delivery" value="线上" required><span>线上课程</span></label><label><input type="radio" name="delivery" value="线下"><span>线下课程</span></label><label><input type="radio" name="delivery" value="均可"><span>均可</span></label></div></fieldset>
+        <fieldset><legend>方便上课的时段（可多选）</legend><div class="choice-row"><label><input type="checkbox" name="schedule" value="平日下午"><span>平日下午</span></label><label><input type="checkbox" name="schedule" value="平日晚上"><span>平日晚上</span></label><label><input type="checkbox" name="schedule" value="周末上午"><span>周末上午</span></label><label><input type="checkbox" name="schedule" value="周末下午"><span>周末下午</span></label></div></fieldset>
+        <label class="full-field">学习目标与目前情况<textarea name="goals" rows="5" placeholder="例如：希望提升的内容、目前遇到的困难、是否有考试目标等"></textarea></label>
+        <label class="consent"><input type="checkbox" required><span>我确认以上为示例报名，不会发送或保存真实个人资料。</span></label>
+        <button class="button primary submit-registration" type="submit">提交报名意向</button>
+        <p class="form-disclaimer">正式网站上线前，请替换为真实的隐私说明、课程政策和联系方式。</p>
+      </form>
+    </section>
+
+    <section class="registration-success" id="registration-success" hidden>
+      <div class="success-icon">✓</div><p class="eyebrow">报名意向已记录</p><h2>谢谢，我们已经准备好下一步。</h2><p id="success-copy"></p><div><button class="button primary" id="new-registration" type="button">填写另一门课程</button><a class="button secondary" href="index.html">返回首页</a></div>
+    </section>
+  </main>
+  <footer class="enroll-footer"><a class="brand footer-brand" href="index.html"><img src="assets/bright-pass-icon.png" alt="" width="42" height="42"><span>BrightPath <b>Learning</b></span></a><p>© <span id="year"></span> BrightPath Learning · 示例报名页</p></footer>
+  <script src="assets/enroll.js"></script>
+</body>
+</html>
