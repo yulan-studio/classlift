@@ -183,11 +183,20 @@ namespace Billing.Controllers
                 .OrderBy(o => o.OrganizationName)
                 .ToListAsync();
 
+            var expiredPublicSignupOrganizations = await _context.Organizations
+                .Where(o => o.CreatedBy == "public-signup" &&
+                            o.IsActive == false &&
+                            o.CreatedAt <= now.AddMonths(-1) &&
+                            !o.OrganizationSubscriptions.Any())
+                .OrderBy(o => o.OrganizationName)
+                .ToListAsync();
+
             return View(new OrganizationsIndexViewModel
             {
                 Organizations = organizations,
                 CancelledRegistrations = cancelledRegistrations,
                 GracePeriodExpiredOrganizations = gracePeriodExpiredOrganizations
+                ,ExpiredPublicSignupOrganizations = expiredPublicSignupOrganizations
             });
         }
 

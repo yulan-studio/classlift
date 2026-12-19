@@ -149,6 +149,7 @@ builder.Services.AddMemoryCache();
 builder.Services.AddScoped<FeatureAccessService>();
 builder.Services.AddScoped<TenantProvisioningService>();
 builder.Services.AddScoped<UnverifiedTenantCleanupService>();
+builder.Services.AddScoped<PublicSignupExpirationService>();
 builder.Services.AddScoped<IDatabaseProvisioner, RailwayDatabaseService>();
 builder.Services.AddScoped<ITenantSchemaService, TenantSchemaService>();
 builder.Services.AddScoped<ITenantSeedService, TenantSeedService>();
@@ -237,6 +238,11 @@ using (var scope = app.Services.CreateScope())
 
     recurringJobManager.AddOrUpdate<PlanGracePeriodExpirationService>(
         "deactivate-expired-plan-grace-periods",
+        service => service.DeactivateExpiredOrganizationsAsync(CancellationToken.None),
+        Cron.Daily);
+
+    recurringJobManager.AddOrUpdate<PublicSignupExpirationService>(
+        "deactivate-expired-public-signups",
         service => service.DeactivateExpiredOrganizationsAsync(CancellationToken.None),
         Cron.Daily);
 
