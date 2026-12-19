@@ -664,7 +664,11 @@ public sealed class StripeService
                         p.RequestedPlanId == subscription.PlanId && p.OrganizationId == subscription.OrganizationId)
             .OrderByDescending(p => p.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
-        var coachCount = pending?.CoachCount ?? 1;
+        // Keep the historical quantity on the invoice. Pending plan changes
+        // already contain the intended snapshot; otherwise read the tenant's
+        // current count instead of silently recording 1.
+        var coachCount = pending?.CoachCount ??
+            Math.Max(1, await _invoices.GetCoachCountAsync(subscription.OrganizationId));
         var amount = stripeInvoice.AmountPaid / 100m;
         var lineItemPeriod = await GetStripeInvoiceLinePeriodAsync(stripeInvoice, cancellationToken);
         var start = lineItemPeriod?.Start ?? (stripeInvoice.PeriodStart == default
@@ -750,7 +754,10 @@ public sealed class StripeService
                 PlanId = local.PlanId,
                 BillingPeriodStart = DateOnly.FromDateTime(start),
                 BillingPeriodEnd = DateOnly.FromDateTime(end),
-                CoachCount = 1,
+                // This invoice is created from the payment-failed webhook, so
+                // preserve the coach count that existed when the webhook was
+                // handled rather than using a misleading hard-coded value.
+                CoachCount = Math.Max(1, await _invoices.GetCoachCountAsync(local.OrganizationId)),
                 PricePerCoach = local.MonthlyPricePerCoach,
                 Subtotal = amount,
                 TotalAmount = amount,
