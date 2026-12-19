@@ -2,6 +2,7 @@ using Core.Models;
 using Core.R2;
 using Core.Contexts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using System.Collections.Concurrent;
 using System.Text.Json;
 
@@ -11,13 +12,15 @@ namespace Core.Services
     {
         private static readonly TimeSpan CacheDuration = TimeSpan.FromMinutes(5);
         private readonly R2StorageService _storageService;
-        private readonly AppDbContext _dbContext;
+        private readonly IServiceProvider _serviceProvider;
         private readonly ConcurrentDictionary<string, CacheEntry> _cache = new();
 
-        public OrganizationTerminologyService(R2StorageService storageService, AppDbContext dbContext)
+        public OrganizationTerminologyService(
+            R2StorageService storageService,
+            IServiceProvider serviceProvider)
         {
             _storageService = storageService;
-            _dbContext = dbContext;
+            _serviceProvider = serviceProvider;
         }
 
         public async Task<OrganizationTerminology> GetAsync(string databaseName)
@@ -29,7 +32,10 @@ namespace Core.Services
             }
 
             var terminology = new OrganizationTerminology();
-            var storedSettings = await _dbContext.OrganizationSettings
+            // Resolve the tenant DbContext only after TenantResolutionMiddleware
+            // has populated CurrentTenant and its connection string.
+            var dbContext = _serviceProvider.GetRequiredService<AppDbContext>();
+            var storedSettings = await dbContext.OrganizationSettings
                 .AsNoTracking()
                 .SingleOrDefaultAsync(settings => settings.OrganizationSettingsId == 1);
             if (storedSettings is not null)
@@ -63,8 +69,8 @@ namespace Core.Services
             }
 
             var now = DateTime.UtcNow;
-            _dbContext.OrganizationSettings.Add(FromTerminology(terminology, now));
-            await _dbContext.SaveChangesAsync();
+            dbContext.OrganizationSettings.Add(FromTerminology(terminology, now));
+            await dbContext.SaveChangesAsync();
 
             Cache(databaseName, terminology);
             return terminology;
@@ -74,19 +80,20 @@ namespace Core.Services
             string databaseName,
             OrganizationTerminology terminology)
         {
-            var settings = await _dbContext.OrganizationSettings
+            var dbContext = _serviceProvider.GetRequiredService<AppDbContext>();
+            var settings = await dbContext.OrganizationSettings
                 .SingleOrDefaultAsync(item => item.OrganizationSettingsId == 1);
             var now = DateTime.UtcNow;
             if (settings is null)
             {
-                _dbContext.OrganizationSettings.Add(FromTerminology(terminology, now));
+                dbContext.OrganizationSettings.Add(FromTerminology(terminology, now));
             }
             else
             {
                 CopyToSettings(terminology, settings);
                 settings.UpdatedAtUtc = now;
             }
-            await _dbContext.SaveChangesAsync();
+            await dbContext.SaveChangesAsync();
             Cache(databaseName, terminology);
         }
 
