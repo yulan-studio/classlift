@@ -218,7 +218,8 @@
 
             <th style="padding: 8px; border: 1px solid #ddd; width: 25%">Location</th>
             <th style="padding: 8px; border: 1px solid #ddd; width: 10%">Status</th>
-            <th style="padding: 8px; border: 1px solid #ddd; width: 25%">Staff Note</th>
+            <th style="padding: 8px; border: 1px solid #ddd; width: 20%">Staff Note</th>
+            <th style="padding: 8px; border: 1px solid #ddd; width: 20%">@CurrentTenant.Terminology.ParticipantSingular Note</th>
             <th class="action-column" style="padding: 8px; border: 1px solid #ddd; width: 10%">Actions</th>
         </tr>
     </thead>
@@ -256,6 +257,7 @@
                     <td style="padding: 8px; border: 1px solid #ddd;">@s.Location</td>
                     <td style="padding: 8px; border: 1px solid #ddd;">@s.Status</td>
                     <td style="padding: 8px; border: 1px solid #ddd;">@s.StaffNote</td>
+                    <td style="padding: 8px; border: 1px solid #ddd;">@s.ParentNote</td>
                     <td style="padding: 8px; border: 1px solid #ddd;">
                         @if (s.Status == "Deleted")
                         {
@@ -284,7 +286,7 @@
         else
         {
             <tr>
-                <td colspan="8" style="text-align: center; padding: 10px;">No sessions scheduled yet.</td>
+                <td colspan="9" style="text-align: center; padding: 10px;">No sessions scheduled yet.</td>
             </tr>
         }
     </tbody>
