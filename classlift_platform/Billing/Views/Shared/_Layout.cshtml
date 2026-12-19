@@ -74,7 +74,7 @@
 
                     }
 
-                    @if (User.IsInRole("OrganizationAdmin"))
+                    @if (User.IsInRole("OrganizationAdmin") && !User.IsInRole("Admin"))
                     {
                         <li class="nav-item">
                             <a class="nav-link" href="/organization/plan">My Plan</a>
