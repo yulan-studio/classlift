@@ -29,9 +29,12 @@ public sealed class OrganizationAdminsController : Controller
     }
 
     [HttpGet("")]
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(int? organizationId, CancellationToken cancellationToken)
     {
-        return View(await BuildModelAsync(new OrganizationAdminManagementViewModel(), cancellationToken));
+        return View(await BuildModelAsync(new OrganizationAdminManagementViewModel
+        {
+            OrganizationId = organizationId.GetValueOrDefault()
+        }, cancellationToken));
     }
 
     [HttpPost("Create")]
@@ -114,11 +117,17 @@ public sealed class OrganizationAdminsController : Controller
     {
         model.Organizations = await _context.Organizations
             .OrderBy(o => o.OrganizationName)
-            .Select(o => new SelectListItem(o.OrganizationName, o.OrganizationId.ToString()))
+            .Select(o => new SelectListItem
+            {
+                Text = o.OrganizationName,
+                Value = o.OrganizationId.ToString(),
+                Selected = o.OrganizationId == model.OrganizationId
+            })
             .ToListAsync(cancellationToken);
 
-        model.Administrators = await _context.OrganizationAdmins
+        var administrators = _context.OrganizationAdmins
             .Include(a => a.Organization)
+            .Where(a => model.OrganizationId <= 0 || a.OrganizationId == model.OrganizationId)
             .OrderBy(a => a.Organization.OrganizationName)
             .ThenBy(a => a.UserId)
             .Select(a => new OrganizationAdminRow(
@@ -127,8 +136,9 @@ public sealed class OrganizationAdminsController : Controller
                 _context.Users.Where(u => u.Id == a.UserId).Select(u => u.UserName).FirstOrDefault(),
                 a.Organization.OrganizationName,
                 a.IsActive,
-                a.CreatedAt))
-            .ToListAsync(cancellationToken);
+                a.CreatedAt));
+
+        model.Administrators = await administrators.ToListAsync(cancellationToken);
         return model;
     }
 

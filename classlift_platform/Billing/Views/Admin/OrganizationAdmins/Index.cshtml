@@ -11,7 +11,7 @@
     <div class="card-header">Create or assign administrator</div>
     <div class="card-body">
         <form asp-action="Create" method="post" class="row g-3">
-            <div class="col-12"><label asp-for="OrganizationId" class="form-label">Organization</label><select asp-for="OrganizationId" asp-items="Model.Organizations" class="form-select"><option value="">Select an organization</option></select></div>
+            <div class="col-12"><label asp-for="OrganizationId" class="form-label">Organization</label><select asp-for="OrganizationId" asp-items="Model.Organizations" class="form-select" onchange="window.location='/OrganizationAdmins?organizationId=' + encodeURIComponent(this.value);"><option value="">Select an organization</option></select></div>
             <div class="col-md-6"><label asp-for="Email" class="form-label">Email</label><input asp-for="Email" class="form-control" type="email" /></div>
             <div class="col-md-6"><label asp-for="Password" class="form-label">Initial password</label><input asp-for="Password" class="form-control" type="password" /></div>
             <div class="col-12"><button class="btn btn-primary" type="submit">Create and assign</button></div>
