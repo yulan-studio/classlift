@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Starbridge Academy course enrollment — discover learning experiences designed for growing minds.">
+  <title>Starbridge Academy | Course Enrollment</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@400;500;600;700;800&family=Outfit:wght@500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <aside class="demo-banner" aria-label="Demo notice">
+    <strong>ClassLift Configuration Example</strong>
+    <span>This webpage is provided for product demonstration, example, and design reference only.</span>
+    <div class="lang-switch" aria-label="Language switcher"><a href="index.html" lang="zh-CN">中文</a><a class="active" href="en.html" lang="en">English</a></div>
+  </aside>
+  <main id="top">
+    <section class="hero">
+      <div class="hero-copy">
+        <p class="eyebrow">CUSTOM ENROLLMENT PAGE · CONFIGURATION EXAMPLE</p>
+        <h1>Make every lesson<br><span>a step forward.</span></h1>
+        <p class="hero-intro">Administrators can go to Settings → Branding → Homepage to replace this with their own public enrollment page.</p>
+        <div class="hero-actions"><a class="button primary" href="#courses">View Courses</a><button class="button text-button" data-scroll="enroll">Talk to an Advisor</button></div>
+        <div class="trust-row"><span><strong>4.9</strong> Parent Rating</span><span><strong>1:6</strong> Class Ratio</span><span><strong>92%</strong> Re-enrollment</span></div>
+      </div>
+      <div class="hero-visual" aria-label="Student learning illustration">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="visual-card card-main"><span class="emoji">🚀</span><strong>Project-Based Learning</strong><small>From questions to creations</small></div>
+        <div class="visual-card card-float"><span>Learning Growth</span><strong>Steady Progress</strong><small>Clear milestone feedback</small><div class="mini-bars"><i></i><i></i><i></i><i></i></div></div>
+        <div class="visual-card card-tag">✨ Curiosity in action</div>
+      </div>
+    </section>
+
+    <section class="section courses-section" id="courses">
+      <div class="section-heading"><div><p class="eyebrow">FEATURED COURSES</p><h2>Find what truly inspires them</h2></div><p>Choose online or on-campus learning. Every course includes one complimentary trial session.</p></div>
+      <div class="filters" role="group" aria-label="Course categories">
+        <button class="active" data-filter="all">All Courses</button><button data-filter="science">Science</button><button data-filter="language">Communication</button><button data-filter="creative">Creative Arts</button>
+      </div>
+      <div class="course-grid">
+        <article class="course-card" data-category="science" data-course="Junior Robotics Lab" data-price="336">
+          <div class="course-art art-blue"><span>🤖</span><b>Popular</b></div><div class="course-body"><div class="meta"><span>Ages 9–12</span><span>8 weeks</span><span>On campus</span></div><h3>Junior Robotics Lab</h3><p>Explore mechanics and coding while building a smart robot that can complete real tasks.</p><div class="course-footer"><span><strong>$336</strong> / week</span><button class="select-course">Select</button></div></div>
+        </article>
+        <article class="course-card" data-category="language" data-course="Confident Speaking" data-price="256">
+          <div class="course-art art-coral"><span>🎤</span><b>New</b></div><div class="course-body"><div class="meta"><span>Ages 10–14</span><span>8 weeks</span><span>Online</span></div><h3>Confident Speaking</h3><p>Build clear, confident communication through storytelling, ideas, and presentation practice.</p><div class="course-footer"><span><strong>$256</strong> / week</span><button class="select-course">Select</button></div></div>
+        </article>
+        <article class="course-card" data-category="creative" data-course="Creative Visual Studio" data-price="296">
+          <div class="course-art art-yellow"><span>🎨</span><b>4 seats left</b></div><div class="course-body"><div class="meta"><span>Ages 7–10</span><span>6 weeks</span><span>On campus</span></div><h3>Creative Visual Studio</h3><p>Explore colour, composition, and mixed media to turn imaginative ideas into original work.</p><div class="course-footer"><span><strong>$296</strong> / week</span><button class="select-course">Select</button></div></div>
+        </article>
+        <article class="course-card" data-category="science" data-course="Young Science Explorers" data-price="276">
+          <div class="course-art art-green"><span>🔬</span><b>Recommended</b></div><div class="course-body"><div class="meta"><span>Ages 6–9</span><span>6 weeks</span><span>On campus</span></div><h3>Young Science Explorers</h3><p>Use safe, engaging experiments to understand physics, chemistry, and life science in everyday life.</p><div class="course-footer"><span><strong>$276</strong> / week</span><button class="select-course">Select</button></div></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="experience" id="why">
+      <div><p class="eyebrow light">LEARNING EXPERIENCE</p><h2>More than a course.<br>A method for growth.</h2></div>
+      <div class="experience-grid"><div><span>01</span><h3>Small-Group Interaction</h3><p>Each teacher works with no more than six students, creating room for questions and meaningful feedback.</p></div><div><span>02</span><h3>Real Project Outcomes</h3><p>Every course ends with a shareable project that turns knowledge into practical experience.</p></div><div><span>03</span><h3>Personal Growth Reports</h3><p>Clear progress records and practical recommendations guide the next stage of learning.</p></div></div>
+    </section>
+
+    <section class="section enrollment" id="enroll">
+      <div class="enroll-copy"><p class="eyebrow">COURSE ENROLLMENT</p><h2>Start the next<br>learning journey</h2><p>Complete the form and a learning advisor will contact you within one business day to confirm schedules and a complimentary trial.</p><div class="contact-note"><span>💬</span><div><strong>Not sure which course to choose?</strong><small>Submit the form and we will recommend options based on age and interests.</small></div></div></div>
+      <form class="enroll-form" id="enrollForm">
+        <div class="selected-summary" id="selectedSummary"><span>Selected course</span><strong id="summaryCourse">Choose a course first</strong><b id="summaryPrice">—</b></div>
+        <label>Student name<input name="student" required placeholder="Enter the student's name"></label>
+        <div class="form-row"><label>Student age<select name="age" required><option value="">Select</option><option>Ages 6–8</option><option>Ages 9–11</option><option>Ages 12–14</option><option>Ages 15–16</option></select></label><label>Learning format<select name="mode" required><option value="">Select</option><option>On campus</option><option>Online</option><option>Either</option></select></label></div>
+        <label>Preferred course<select name="course" id="courseSelect" required><option value="">Select a course</option><option data-price="336">Junior Robotics Lab</option><option data-price="256">Confident Speaking</option><option data-price="296">Creative Visual Studio</option><option data-price="276">Young Science Explorers</option></select></label>
+        <label>Parent phone<input name="phone" required inputmode="tel" pattern="[0-9+ -]{7,18}" placeholder="For enrollment confirmation"></label>
+        <label class="check"><input type="checkbox" required><span>I have read and agree to the enrollment notice and privacy statement.</span></label>
+        <button class="button primary submit" type="submit">Submit Enrollment Interest</button>
+        <p class="form-note">Demo and reference only: the institution, courses, and prices are fictional. No real enrollment or payment will occur.</p>
+      </form>
+    </section>
+  </main>
+  <footer><div class="brand inverse"><span class="brand-mark">S</span><span>Starbridge Academy<small>STARBRIDGE ACADEMY</small></span></div><span>Website configuration and course management powered by ClassLift</span></footer>
+  <div class="toast" id="toast" role="status" aria-live="polite"><span>✓</span><div><strong>Enrollment interest submitted</strong><small>A learning advisor will contact you within one business day</small></div></div>
+  <script src="script.js"></script>
+</body>
+</html>
