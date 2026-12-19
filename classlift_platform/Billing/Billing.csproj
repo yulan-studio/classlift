@@ -78,6 +78,10 @@
     <None Update="TenantScripts\z20261124_AddActivityEnrollmentToChildBalance.sql">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </None>
+  
+    <None Update="TenantScripts\z20261218_AddOrganizationSettings.sql">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </None>
   </ItemGroup>
 
 </Project>
