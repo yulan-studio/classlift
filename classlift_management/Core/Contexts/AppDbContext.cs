@@ -108,6 +108,7 @@ namespace Core.Contexts
 
         public DbSet<OrganizationEmailSettings> OrganizationEmailSettings { get; set; }
         public DbSet<OrganizationPaymentSettings> OrganizationPaymentSettings { get; set; }
+        public DbSet<OrganizationSettings> OrganizationSettings { get; set; }
 
 
 
@@ -142,6 +143,22 @@ namespace Core.Contexts
                 entity.HasKey(settings => settings.OrganizationPaymentSettingsId);
                 entity.Property(settings => settings.OrganizationPaymentSettingsId).HasColumnName("OrganizationPaymentSettingsID").ValueGeneratedNever();
                 entity.Property(settings => settings.DirectPaymentInstructionTemplate).HasMaxLength(2000).IsRequired();
+                entity.Property(settings => settings.CreatedAtUtc).HasColumnName("CreatedAtUtc");
+                entity.Property(settings => settings.UpdatedAtUtc).HasColumnName("UpdatedAtUtc");
+            });
+
+            modelBuilder.Entity<OrganizationSettings>(entity =>
+            {
+                entity.ToTable("organization_settings");
+                entity.HasKey(settings => settings.OrganizationSettingsId);
+                entity.Property(settings => settings.OrganizationSettingsId)
+                    .HasColumnName("OrganizationSettingsID")
+                    .ValueGeneratedNever();
+                entity.Property(settings => settings.OrganizationType).HasMaxLength(40).IsRequired();
+                entity.Property(settings => settings.ProviderSingular).HasMaxLength(40).IsRequired();
+                entity.Property(settings => settings.ProviderPlural).HasMaxLength(40).IsRequired();
+                entity.Property(settings => settings.ParticipantSingular).HasMaxLength(40).IsRequired();
+                entity.Property(settings => settings.ParticipantPlural).HasMaxLength(40).IsRequired();
                 entity.Property(settings => settings.CreatedAtUtc).HasColumnName("CreatedAtUtc");
                 entity.Property(settings => settings.UpdatedAtUtc).HasColumnName("UpdatedAtUtc");
             });

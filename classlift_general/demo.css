@@ -20,6 +20,28 @@
   white-space: nowrap;
 }
 
+.lang-switch {
+  display: flex;
+  gap: 4px;
+  margin-left: auto;
+  padding: 3px;
+  border: 1px solid rgba(105, 75, 0, .25);
+  border-radius: 9px;
+  background: rgba(255, 255, 255, .55);
+}
+
+.lang-switch a {
+  padding: 4px 9px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.lang-switch a.active {
+  background: #694b00;
+  color: #fff;
+}
+
 .classlift-note {
   padding: 36px max(7vw, 32px);
   display: flex;
@@ -53,6 +75,57 @@
   font-size: 20px;
 }
 
+footer > span { margin-left: auto; }
+
+/* Keep the opening section concise so courses appear sooner. */
+.hero {
+  min-height: 510px;
+  padding-top: 46px;
+  padding-bottom: 46px;
+  gap: 4vw;
+}
+
+.hero h1 {
+  font-size: clamp(36px, 4.2vw, 58px);
+  line-height: 1.08;
+}
+
+.hero-intro {
+  margin: 18px 0 22px;
+  font-size: 17px;
+  line-height: 1.7;
+}
+
+.hero-actions { gap: 12px; }
+.hero-actions .button { padding: 12px 20px; }
+
+.trust-row {
+  margin-top: 26px;
+  gap: 24px;
+}
+
+.trust-row strong { font-size: 20px; }
+
+.hero-visual { min-height: 350px; }
+.orbit-one { width: 330px; height: 330px; }
+.orbit-two { width: 250px; height: 250px; }
+
+.card-main {
+  width: 220px;
+  height: 245px;
+  border-radius: 30px;
+  font-size: 19px;
+}
+
+.card-main .emoji { font-size: 64px; }
+.card-float { right: 4%; top: 8%; }
+.card-tag { left: 4%; bottom: 10%; }
+
+@media (max-width: 1050px) {
+  .hero { padding-top: 42px; padding-bottom: 38px; }
+  .hero-visual { min-height: 320px; }
+}
+
 @media (max-width: 720px) {
   .demo-banner {
     align-items: flex-start;
@@ -61,6 +134,8 @@
     text-align: left;
   }
 
+  .lang-switch { margin-left: 0; }
+
   .classlift-note {
     align-items: flex-start;
     flex-direction: column;
@@ -68,4 +143,16 @@
   }
 
   .classlift-note strong { white-space: normal; }
+  footer > span { margin-left: 0; }
+
+  .hero { padding-top: 38px; padding-bottom: 28px; }
+  .hero h1 { font-size: 38px; }
+  .hero-intro { font-size: 16px; }
+  .hero-visual { min-height: 275px; }
+  .orbit-one { width: 265px; height: 265px; }
+  .orbit-two { width: 205px; height: 205px; }
+  .card-main { width: 180px; height: 205px; }
+  .card-main .emoji { font-size: 52px; }
+  .card-float { right: -2%; top: 2%; }
+  .card-tag { left: -2%; bottom: 2%; }
 }

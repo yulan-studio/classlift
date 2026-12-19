@@ -41,7 +41,7 @@
             </td>
         </tr>
         <tr>
-            <td style="padding: 8px;"><label asp-for="PrimaryDiagnosis">Primary Diagnosis</label></td>
+            <td style="padding: 8px;"><label asp-for="PrimaryDiagnosis">@(CurrentTenant.Terminology.OrganizationType == "Therapy" ? "Primary Diagnosis" : "Learning Profile")</label></td>
             <td style="padding: 8px;">
                 @* <input type="text" name="memberID" placeholder="Enter child's Member ID" style="width: 100%;" /> *@
                 <input asp-for="PrimaryDiagnosis" class="form-control" />
