@@ -12,9 +12,10 @@
 
     <ul class="nav nav-tabs" id="organizationsTabs" role="tablist">
         <li class="nav-item" role="presentation"><button class="nav-link active" id="all-tab" data-bs-toggle="tab" data-bs-target="#all-panel" type="button" role="tab">All Organizations</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="unverified-signup-tab" data-bs-toggle="tab" data-bs-target="#unverified-signup-panel" type="button" role="tab">Unverified Public Sign-ups</button></li>
+        <li class="nav-item" role="presentation"><button class="nav-link" id="expired-signup-tab" data-bs-toggle="tab" data-bs-target="#expired-signup-panel" type="button" role="tab">Expired Public Sign-ups</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" id="grace-tab" data-bs-toggle="tab" data-bs-target="#grace-panel" type="button" role="tab">Grace Period Expired</button></li>
         <li class="nav-item" role="presentation"><button class="nav-link" id="cancelled-tab" data-bs-toggle="tab" data-bs-target="#cancelled-panel" type="button" role="tab">Cancelled Registrations</button></li>
-        <li class="nav-item" role="presentation"><button class="nav-link" id="expired-signup-tab" data-bs-toggle="tab" data-bs-target="#expired-signup-panel" type="button" role="tab">Expired Public Sign-ups</button></li>
     </ul>
 
     <div class="tab-content pt-4" id="organizationsTabContent">
@@ -30,6 +31,20 @@
                 }
                 </tbody>
             </table></div>
+        </div>
+
+        <div class="tab-pane fade" id="unverified-signup-panel" role="tabpanel" aria-labelledby="unverified-signup-tab">
+            <p class="text-muted">Public Sign Up organizations whose email verification is no longer valid, with an inactive tenant and no subscription. These records can be manually deleted.</p>
+            @if (Model.UnverifiedPublicSignupOrganizations.Any())
+            {
+                <div class="table-responsive"><table class="table table-bordered table-striped">
+                    <thead><tr><th>Name</th><th>Contact</th><th>Email</th><th>Created</th><th></th></tr></thead>
+                    <tbody>@foreach (var org in Model.UnverifiedPublicSignupOrganizations)
+                    { <tr><td>@org.OrganizationName</td><td>@org.ContactName</td><td>@org.ContactEmail</td><td>@org.CreatedAt.ToLocalTime()</td><td><a class="btn btn-sm btn-outline-primary" href="/Organizations/Details/@org.OrganizationId">Details</a></td></tr> }</tbody>
+                </table></div>
+            }
+            else
+            { <p class="text-muted">No unverified Public Sign Up organizations found.</p> }
         </div>
 
         <div class="tab-pane fade" id="grace-panel" role="tabpanel" aria-labelledby="grace-tab">

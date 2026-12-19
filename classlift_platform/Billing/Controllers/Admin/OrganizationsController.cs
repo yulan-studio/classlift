@@ -79,10 +79,15 @@ namespace Billing.Controllers
         {
             try
             {
+                var now = DateTime.UtcNow;
                 var eligible = await _context.Organizations
                     .Where(o => o.OrganizationId == id && o.IsActive == false)
                     .Where(o => o.Tenantregistries.Any(t => !t.IsActive))
-                    .Where(o => o.OrganizationSubscriptions.Any(s => s.Status == SubscriptionStatus.Cancelled))
+                    .Where(o => o.OrganizationSubscriptions.Any(s => s.Status == SubscriptionStatus.Cancelled) ||
+                                (o.CreatedBy == "public-signup" && !o.OrganizationSubscriptions.Any() &&
+                                 o.Tenantregistries.Any(t => t.EmailVerificationTokenHash == null ||
+                                                             t.EmailVerificationExpiresAt == null ||
+                                                             t.EmailVerificationExpiresAt <= now)))
                     .AnyAsync();
 
                 if (!eligible)
@@ -113,12 +118,17 @@ namespace Billing.Controllers
             var deleted = 0;
             try
             {
+                var now = DateTime.UtcNow;
                 foreach (var organizationId in organizationIds.Distinct())
                 {
                     var eligible = await _context.Organizations
                         .Where(o => o.OrganizationId == organizationId && o.IsActive == false)
                         .Where(o => o.Tenantregistries.Any(t => !t.IsActive))
-                        .Where(o => o.OrganizationSubscriptions.Any(s => s.Status == SubscriptionStatus.Cancelled))
+                        .Where(o => o.OrganizationSubscriptions.Any(s => s.Status == SubscriptionStatus.Cancelled) ||
+                                    (o.CreatedBy == "public-signup" && !o.OrganizationSubscriptions.Any() &&
+                                     o.Tenantregistries.Any(t => t.EmailVerificationTokenHash == null ||
+                                                                 t.EmailVerificationExpiresAt == null ||
+                                                                 t.EmailVerificationExpiresAt <= now)))
                         .AnyAsync();
 
                     if (!eligible) continue;
@@ -191,12 +201,24 @@ namespace Billing.Controllers
                 .OrderBy(o => o.OrganizationName)
                 .ToListAsync();
 
+            var unverifiedPublicSignupOrganizations = await _context.Organizations
+                .Include(o => o.Tenantregistries)
+                .Where(o => o.CreatedBy == "public-signup" &&
+                            o.Tenantregistries.Any(t => !t.IsActive &&
+                                                        !o.OrganizationSubscriptions.Any() &&
+                                                        (t.EmailVerificationTokenHash == null ||
+                                                         t.EmailVerificationExpiresAt == null ||
+                                                         t.EmailVerificationExpiresAt <= now)))
+                .OrderBy(o => o.OrganizationName)
+                .ToListAsync();
+
             return View(new OrganizationsIndexViewModel
             {
                 Organizations = organizations,
                 CancelledRegistrations = cancelledRegistrations,
                 GracePeriodExpiredOrganizations = gracePeriodExpiredOrganizations
                 ,ExpiredPublicSignupOrganizations = expiredPublicSignupOrganizations
+                ,UnverifiedPublicSignupOrganizations = unverifiedPublicSignupOrganizations
             });
         }
 

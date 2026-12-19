@@ -8,6 +8,7 @@ public class OrganizationsIndexViewModel
     public IReadOnlyList<Organization> CancelledRegistrations { get; init; } = [];
     public IReadOnlyList<GracePeriodExpiredOrganizationViewModel> GracePeriodExpiredOrganizations { get; init; } = [];
     public IReadOnlyList<Organization> ExpiredPublicSignupOrganizations { get; init; } = [];
+    public IReadOnlyList<Organization> UnverifiedPublicSignupOrganizations { get; init; } = [];
 }
 
 public sealed class GracePeriodExpiredOrganizationViewModel
