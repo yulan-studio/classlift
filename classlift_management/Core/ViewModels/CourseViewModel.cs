@@ -36,5 +36,6 @@ namespace Core.ViewModels
         public int RegisteredChildrenCount { get; set; }
 
         public bool IsActive { get; set; }
+        public string CourseStatus { get; set; } = "Active";
     }
 }

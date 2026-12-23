@@ -232,6 +232,11 @@ namespace Core.Contexts
           .ToTable("coach_income"); // Explicitly map to the table name
 
             modelBuilder.Entity<Course>()
+                .Property(c => c.CourseStatus)
+                .HasMaxLength(20)
+                .HasDefaultValue("Active");
+
+            modelBuilder.Entity<Course>()
           .ToTable("courses"); // Explicitly map to the table name
 
 

@@ -66,7 +66,8 @@ namespace Core.Repositories
                         e.CourseID == c.CourseID &&
                         e.EnrollmentID_Ref == null &&
                         (e.Status == "Registered" || e.Status == "Confirmed")), // Count root course registrations only; exclude group-session enrollments
-                    IsActive = c.IsActive
+                    IsActive = c.IsActive,
+                    CourseStatus = c.CourseStatus
                 })
                 .OrderBy(c => c.CourseType)
                 .ThenBy(c => c.SpecialtyName)

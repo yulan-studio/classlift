@@ -49,6 +49,10 @@ namespace Core.Models
         [Required]
         public bool IsActive { get; set; } = true; // Whether the course is active or not
 
+        [Required]
+        [MaxLength(20)]
+        public string CourseStatus { get; set; } = "Active"; // Active, Inactive, or Completed
+
         // Foreign keys for related tables
         
         public int? CoachID { get; set; } // Foreign key to the Coach table

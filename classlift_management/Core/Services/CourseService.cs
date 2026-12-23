@@ -121,6 +121,7 @@ namespace Core.Services
                 HourlyCost = hourlyCost,
                 SessionCost = sessionCost,
                 IsActive = isActive,
+                CourseStatus = isActive ? "Active" : "Inactive",
                 Coach = coach,
                 Specialty = specialty,
                 //CoachID = coachId,
@@ -211,7 +212,11 @@ namespace Core.Services
             existingCourse.SessionCount = sessionCount;
             existingCourse.HourlyCost = hourlyCost;
             existingCourse.SessionCost = sessionCost;
+            if (existingCourse.CourseType == "Group" && existingCourse.CourseStatus == "Completed")
+                return false;
+
             existingCourse.IsActive = isActive;
+            existingCourse.CourseStatus = isActive ? "Active" : "Inactive";
            // existingCourse.UserID = userId;
             existingCourse.UpdatedBy = user.Id;
             existingCourse.UpdatedDate = DateTime.UtcNow;

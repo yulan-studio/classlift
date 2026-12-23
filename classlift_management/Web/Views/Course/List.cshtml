@@ -206,7 +206,7 @@
                             @course.RegisteredChildrenCount
                         </a>
                     </td>
-                    <td>@(course.IsActive ? "Active" : "Inactive")</td>
+                    <td>@course.CourseStatus</td>
                     <td class="action-column">
                        
                       @*   <a href="/Course/View/@course.CourseID" style="margin-left: 10px; color: #007bff; text-decoration: none;">View</a> *@

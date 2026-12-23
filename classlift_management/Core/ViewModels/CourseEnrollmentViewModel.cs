@@ -16,6 +16,7 @@ namespace Core.ViewModels
         public string? PrivateSchedulingMode { get; set; }
 
         public bool IsActive { get; set; }
+        public string CourseStatus { get; set; } = "Active";
 
         public bool IsPaid { get; set; }
 

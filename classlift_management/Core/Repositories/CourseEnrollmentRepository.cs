@@ -394,6 +394,7 @@ namespace Core.Repositories
                CourseType = e.Course.CourseType,
                PrivateSchedulingMode = e.Course.PrivateSchedulingMode,
                IsActive = e.Course.IsActive,
+               CourseStatus = e.Course.CourseStatus,
                SessionCount = e.Course.SessionCount,
                ChildID = e.ChildID,
                EnrollmentID = e.EnrollmentID,
@@ -1291,6 +1292,34 @@ namespace Core.Repositories
         public async Task<bool> UpdateCompletedCoursesAsync(AppDbContext dbContext, CancellationToken cancellationToken)
         {
             var updated = false;
+
+            // A Group course becomes Completed only when the number of completed
+            // master sessions exactly matches the total number of master
+            // sessions. Canceled and Deleted sessions do not count as completed.
+            var groupCoursesToDeactivate = await dbContext.Courses
+                .Where(c => c.CourseType == "Group" && c.CourseStatus != "Completed")
+                .Where(c => dbContext.CourseEnrollments.Count(e =>
+                    e.CourseID == c.CourseID &&
+                    e.EnrollmentID_Ref == null &&
+                    e.ScheduledAt != null) > 0)
+                .Where(c => dbContext.CourseEnrollments.Count(e =>
+                    e.CourseID == c.CourseID &&
+                    e.EnrollmentID_Ref == null &&
+                    e.ScheduledAt != null &&
+                    e.Status == "Completed") ==
+                    dbContext.CourseEnrollments.Count(e =>
+                    e.CourseID == c.CourseID &&
+                    e.EnrollmentID_Ref == null &&
+                    e.ScheduledAt != null))
+                .ToListAsync(cancellationToken);
+
+            foreach (var course in groupCoursesToDeactivate)
+            {
+                course.IsActive = false;
+                course.CourseStatus = "Completed";
+                course.UpdatedDate = DateTime.UtcNow;
+                updated = true;
+            }
 
             // Step 1: Get all root course enrollments for private and group courses (not per-session enrollments)
             var rootEnrollments = await dbContext.CourseEnrollments
