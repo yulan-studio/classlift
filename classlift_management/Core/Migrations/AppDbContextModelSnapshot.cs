@@ -382,6 +382,9 @@ namespace Core.Migrations
 
                     MySqlPropertyBuilderExtensions.UseMySqlIdentityColumn(b.Property<int>("BalanceID"));
 
+                    b.Property<int?>("ActivityEnrollmentID")
+                        .HasColumnType("int");
+
                     b.Property<int?>("ActivityID")
                         .HasColumnType("int");
 
@@ -426,6 +429,8 @@ namespace Core.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("BalanceID");
+
+                    b.HasIndex("ActivityEnrollmentID");
 
                     b.HasIndex("ActivityID");
 
@@ -626,6 +631,13 @@ namespace Core.Migrations
 
                     b.Property<int?>("CoachID")
                         .HasColumnType("int");
+
+                    b.Property<string>("CourseStatus")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasDefaultValue("Active");
 
                     b.Property<string>("CourseType")
                         .IsRequired()
@@ -966,6 +978,53 @@ namespace Core.Migrations
                     b.HasKey("OrganizationPaymentSettingsId");
 
                     b.ToTable("organization_payment_settings", (string)null);
+                });
+
+            modelBuilder.Entity("Core.Models.OrganizationSettings", b =>
+                {
+                    b.Property<int>("OrganizationSettingsId")
+                        .HasColumnType("int")
+                        .HasColumnName("OrganizationSettingsID");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("CreatedAtUtc");
+
+                    b.Property<string>("OrganizationType")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("ParticipantPlural")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("ParticipantSingular")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<bool>("ParticipantsRequireParentSupport")
+                        .HasColumnType("tinyint(1)");
+
+                    b.Property<string>("ProviderPlural")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<string>("ProviderSingular")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)");
+
+                    b.Property<DateTime>("UpdatedAtUtc")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("UpdatedAtUtc");
+
+                    b.HasKey("OrganizationSettingsId");
+
+                    b.ToTable("organization_settings", (string)null);
                 });
 
             modelBuilder.Entity("Core.Models.Parent", b =>
@@ -1703,6 +1762,10 @@ namespace Core.Migrations
 
             modelBuilder.Entity("Core.Models.ChildBalance", b =>
                 {
+                    b.HasOne("Core.Models.ActivityEnrollment", "ActivityEnrollment")
+                        .WithMany()
+                        .HasForeignKey("ActivityEnrollmentID");
+
                     b.HasOne("Core.Models.Activity", "Activity")
                         .WithMany()
                         .HasForeignKey("ActivityID");
@@ -1724,6 +1787,8 @@ namespace Core.Migrations
                         .HasForeignKey("PaymentID");
 
                     b.Navigation("Activity");
+
+                    b.Navigation("ActivityEnrollment");
 
                     b.Navigation("Child");
 
