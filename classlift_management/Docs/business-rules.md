@@ -60,6 +60,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
 11. An organization may use Activity Management only when both conditions are true: its active subscription Plan is eligible for the Activity Management add-on, and the organization has an active, paid Activity Management add-on subscription (or an explicitly supported trial/grace status).
 12. The Activity Management add-on price, billing status, payment history, activation, renewal, cancellation, and grace period are owned by Platform/Billing. Management must enforce the resulting entitlement for Activity pages, registration, payment, and related server operations; it must not infer access from Plan membership alone.
 13. Platform owns the Activity Management Feature definition and the mapping that marks the three existing Plans as eligible for the add-on. Management does not modify Feature or Plan data directly in the tenant database.
+14. The Auto-confirm Paid Course Registration feature is an organization-level setting. When enabled, a Staff-recorded course fee explicitly marked Paid automatically confirms Group registrations and Staff-managed Private registrations; creating a registration or an unpaid fee record does not confirm it, and Coach-managed Private registrations are not affected. The feature is disabled by default unless enabled through the administrator's Feature Settings page.
 
 ## Group-course registration
 
@@ -78,6 +79,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
    - Canceled, Deleted, and child-session copies are not included in this count.
    - No registration, fee, balance, or child-session data is created when this validation fails.
 5. In the Staff course-registration selector, a full Group course remains selectable and is labeled as full; the server still rejects the registration if capacity is reached.
+6. When an organization uses staff-recorded course payments instead of online course payments, a Staff payment record marked as paid is treated as successful payment and automatically confirms the related pending Group registration. If sessions already exist, they become Scheduled; sessions added later also become Scheduled without another participant confirmation. Creating an unpaid payment record or payment instruction does not confirm the registration.
 
 ## Activity registration
 

@@ -7,6 +7,7 @@ using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Core;
 
 
 
@@ -20,11 +21,13 @@ namespace Core.Repositories
 
 
         private readonly AppDbContext _context;
+        private readonly CurrentTenant _currentTenant;
 
         // Constructor to inject DbContext
-        public FeeRepository(AppDbContext context)
+        public FeeRepository(AppDbContext context, CurrentTenant currentTenant)
         {
             _context = context;
+            _currentTenant = currentTenant;
         }
 
         // Add a new Fee
@@ -213,6 +216,43 @@ namespace Core.Repositories
             }
         }
 
+        private async Task AutoConfirmPaidCourseRegistrationAsync(int courseEnrollmentId)
+        {
+            if (!_currentTenant.HasFeature(FeatureCodes.AutoConfirmPaidCourseRegistration))
+                return;
+
+            var registration = await _context.CourseEnrollments
+                .Include(e => e.Course)
+                .FirstOrDefaultAsync(e => e.EnrollmentID == courseEnrollmentId
+                    && e.EnrollmentID_Ref == null
+                    && e.Status == "Registered");
+
+            if (registration == null)
+                return;
+
+            var isSupportedCourse = string.Equals(registration.Course.CourseType, "Group", StringComparison.OrdinalIgnoreCase)
+                || (string.Equals(registration.Course.CourseType, "Private", StringComparison.OrdinalIgnoreCase)
+                    && string.Equals(registration.Course.PrivateSchedulingMode, "Staff", StringComparison.OrdinalIgnoreCase));
+
+            if (!isSupportedCourse)
+                return;
+
+            registration.Status = "Confirmed";
+            registration.UpdatedDate = DateTime.UtcNow;
+
+            var sessions = await _context.CourseEnrollments
+                .Where(e => e.EnrollmentID_Ref == registration.EnrollmentID && e.Status == "Registered")
+                .ToListAsync();
+
+            foreach (var session in sessions)
+            {
+                session.Status = "Scheduled";
+                session.UpdatedDate = DateTime.UtcNow;
+            }
+
+            await _context.SaveChangesAsync();
+        }
+
 
         public async Task<bool> UpdateCourseIsPaidAsync(int courseEnrollmentID, int userId)
         {
@@ -232,6 +272,8 @@ namespace Core.Repositories
 
                 _context.Fees.Update(fee);
                 await _context.SaveChangesAsync();
+
+                await AutoConfirmPaidCourseRegistrationAsync(courseEnrollmentID);
 
                 return true;
             }

@@ -22,5 +22,6 @@ namespace Core
         public const string CoachPrivateCourseManagement = "coach_private_course_management";
         public const string SelfServiceRegistrationCancellation = "self_service_registration_cancellation";
         public const string ActivityManagement = "activity_management";
+        public const string AutoConfirmPaidCourseRegistration = "auto_confirm_paid_course_registration";
     }
 }
