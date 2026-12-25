@@ -304,10 +304,8 @@ namespace Core.BackendService
 
 
 
-            /* * Root course status updates 
-             * * * Applies to both group courses and private courses. 
-             * * A course is completed when its completed-session count 
-             * * reaches its required session count. */
+            // Complete Group courses and their confirmed registrations together.
+            // Fixed-session Private registrations are completed using each participant's session count.
             await courseEnrollmentService.UpdateCompletedCoursesAsync(dbContext, cancellationToken);
 
             //_logger.LogInformation("Status updates completed for tenant {TenantId}, database {DatabaseName}.", tenant.OrganizationId, tenant.DatabaseName);

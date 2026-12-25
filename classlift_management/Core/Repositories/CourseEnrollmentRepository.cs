@@ -1227,64 +1227,8 @@ namespace Core.Repositories
 
 
 
-        public async Task<bool> UpdateCompletedCoursesAsync()
-        {
-            var updated = false;
-
-            // Step 1: Get all root course enrollments for private and group courses (not per-session enrollments)
-            var rootEnrollments = await _context.CourseEnrollments
-                .Include(e => e.Course)
-                .Where(e =>
-                    e.Status == "Confirmed" &&
-                    e.EnrollmentID_Ref == null &&
-                    e.ScheduledAt == null &&
-                    e.Course.SessionCount != null)
-                .ToListAsync();
-            //Step 2: Get all Completed sessions for all root course, check completed count
-            foreach (var root in rootEnrollments)
-            {
-                int completedSessions = await _context.CourseEnrollments
-                    .Where(c =>
-                        (root.Course.CourseType == "Private"
-                            ? c.EnrollmentID_Ref == root.EnrollmentID
-                            : c.ChildID == root.ChildID &&
-                              c.CourseID == root.CourseID &&
-                              c.EnrollmentID_Ref != null) &&
-                        c.Status == "Completed") // We only want to change "registered" sessions to "Completed"
-                    .CountAsync();
-
-                //if completed count equal to session count
-                if (completedSessions == root.Course.SessionCount)
-                {
-                    //Step 3: Fetch those registered sessions to update them
-
-                    //var registrationToUpdate = await _context.CourseEnrollments
-                    //    .Where(c =>
-                    //        c.ChildID == root.ChildID &&
-                    //        c.CourseID == root.CourseID &&
-                    //        c.EnrollmentID_Ref == null &&
-                    //        c.ScheduledAt == null &&
-                    //        c.Status == "Registered")
-                    //    .ToListAsync();
-
-                    //foreach (var registration in registrationToUpdate)
-                    //{
-                    //    registration.Status = "Completed";
-                    //}
-
-                    root.Status = "Completed";
-
-                    updated = true;
-                }
-            }
-
-            if (updated)
-            {
-                await _context.SaveChangesAsync();
-            }
-
-            return updated;
-        }
+        public Task<bool> UpdateCompletedCoursesAsync() =>
+            UpdateCompletedCoursesAsync(_context, CancellationToken.None);
 
 
 
@@ -1292,80 +1236,56 @@ namespace Core.Repositories
         public async Task<bool> UpdateCompletedCoursesAsync(AppDbContext dbContext, CancellationToken cancellationToken)
         {
             var updated = false;
+            var now = DateTime.UtcNow;
 
-            // A Group course becomes Completed only when the number of completed
-            // master sessions exactly matches the total number of master
-            // sessions. Canceled and Deleted sessions do not count as completed.
-            var groupCoursesToDeactivate = await dbContext.Courses
-                .Where(c => c.CourseType == "Group" && c.CourseStatus != "Completed")
-                .Where(c => dbContext.CourseEnrollments.Count(e =>
-                    e.CourseID == c.CourseID &&
-                    e.EnrollmentID_Ref == null &&
-                    e.ScheduledAt != null) > 0)
-                .Where(c => dbContext.CourseEnrollments.Count(e =>
-                    e.CourseID == c.CourseID &&
-                    e.EnrollmentID_Ref == null &&
-                    e.ScheduledAt != null &&
-                    e.Status == "Completed") ==
-                    dbContext.CourseEnrollments.Count(e =>
-                    e.CourseID == c.CourseID &&
-                    e.EnrollmentID_Ref == null &&
-                    e.ScheduledAt != null))
+            var scheduledGroupSessions = dbContext.CourseEnrollments.Where(session =>
+                session.ChildID == null &&
+                session.EnrollmentID_Ref == null &&
+                session.ScheduledAt != null &&
+                session.Status != "Canceled" &&
+                session.Status != "Deleted");
+
+            var groupCoursesToComplete = await dbContext.Courses
+                .Where(course => course.CourseType == "Group" && course.CourseStatus != "Completed"
+                    && course.SessionCount > 0)
+                .Where(course => scheduledGroupSessions.Count(session => session.CourseID == course.CourseID)
+                    == course.SessionCount)
+                .Where(course => !scheduledGroupSessions.Any(session =>
+                    session.CourseID == course.CourseID && session.Status != "Completed"))
                 .ToListAsync(cancellationToken);
 
-            foreach (var course in groupCoursesToDeactivate)
+            foreach (var course in groupCoursesToComplete)
             {
                 course.IsActive = false;
                 course.CourseStatus = "Completed";
-                course.UpdatedDate = DateTime.UtcNow;
+                course.UpdatedDate = now;
                 updated = true;
             }
 
-            // Step 1: Get all root course enrollments for private and group courses (not per-session enrollments)
             var rootEnrollments = await dbContext.CourseEnrollments
                 .Include(e => e.Course)
                 .Where(e =>
                     e.Status == "Confirmed" &&
+                    e.ChildID != null &&
                     e.EnrollmentID_Ref == null &&
                     e.ScheduledAt == null &&
-                    e.Course.SessionCount != null)
+                    (e.Course.CourseType == "Group" || e.Course.SessionCount != null))
                 .ToListAsync(cancellationToken);
-            //Step 2: Get all Completed sessions for all root course, check completed count
+
             foreach (var root in rootEnrollments)
             {
-                int completedSessions = await dbContext.CourseEnrollments
-                    .Where(c =>
-                        (root.Course.CourseType == "Private"
-                            ? c.EnrollmentID_Ref == root.EnrollmentID
-                            : c.ChildID == root.ChildID &&
-                              c.CourseID == root.CourseID &&
-                              c.EnrollmentID_Ref != null) &&
-                        c.Status == "Completed") // We only want to change "registered" sessions to "Completed"
-                    .CountAsync(cancellationToken);
+                var isComplete = root.Course.CourseType == "Group"
+                    ? root.Course.CourseStatus == "Completed"
+                    : await dbContext.CourseEnrollments.CountAsync(session =>
+                        session.EnrollmentID_Ref == root.EnrollmentID && session.Status == "Completed",
+                        cancellationToken) == root.Course.SessionCount;
 
-                //if completed count equal to session count
-                if (completedSessions == root.Course.SessionCount)
-                {
-                    //Step 3: Fetch those registered sessions to update them
+                if (!isComplete)
+                    continue;
 
-                    //var registrationToUpdate = await _context.CourseEnrollments
-                    //    .Where(c =>
-                    //        c.ChildID == root.ChildID &&
-                    //        c.CourseID == root.CourseID &&
-                    //        c.EnrollmentID_Ref == null &&
-                    //        c.ScheduledAt == null &&
-                    //        c.Status == "Registered")
-                    //    .ToListAsync();
-
-                    //foreach (var registration in registrationToUpdate)
-                    //{
-                    //    registration.Status = "Completed";
-                    //}
-
-                    root.Status = "Completed";
-
-                    updated = true;
-                }
+                root.Status = "Completed";
+                root.UpdatedDate = now;
+                updated = true;
             }
 
             if (updated)
