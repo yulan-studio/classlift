@@ -131,6 +131,10 @@ This file is the concise, canonical record of business rules confirmed by the pr
 10. Canceled and Deleted sessions cannot generate a progress-report draft. Generating or regenerating a draft must not change the session status, hours, attendance, or financial records.
 11. AI-assisted progress-report drafting is a Pro-plan feature. Organizations without the AI feature entitlement may continue to write and edit Teacher Notes manually, but cannot generate AI-assisted drafts. The entitlement must be enforced in both the user interface and the server-side workflow.
 
+## Scheduling new course sessions
+
+1. When Staff schedules a Group or Private session, or a Coach schedules a Private session, the page shows a date-field error as soon as the selected start time is in the past or is no later than the current time. The check uses the selected Event Time Zone and runs again when that time zone changes. The server also checks the start time on submission.
+
 ## Canceled course sessions
 
 1. When Staff cancels a Group course session, the affected child sessions are canceled as part of the same operation.

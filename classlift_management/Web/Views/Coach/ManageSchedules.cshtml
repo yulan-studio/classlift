@@ -327,7 +327,7 @@
      Model.ScheduledCount + Model.CompletedCount < Model.Course.SessionCount.Value)
     )
 {
-<form class="schedule-form" method="post" action="/Coach/ScheduleCourse" onsubmit="return validateScheduleTime()">
+<form class="schedule-form" method="post" action="/Coach/ScheduleCourse" data-validate-schedule-time>
 
 <div class="schedule-section-heading"><h4>Schedule Sessions</h4></div>
 
@@ -346,7 +346,8 @@
 
         <div class="mb-2">
             <strong>Scheduled Date</strong>
-            <input type="datetime-local" id="scheduledAt" name="scheduledAt" class="form-control" required />
+            <input type="datetime-local" id="scheduledAt" name="scheduledAt" class="form-control" required aria-describedby="scheduledAtError" />
+            <span id="scheduledAtError" class="text-danger" aria-live="polite"></span>
 
             <label for="scheduledTimeZoneId" class="form-label mt-2">Event Time Zone</label>
             <select id="scheduledTimeZoneId" name="scheduledTimeZoneId" class="form-select" required>
@@ -355,7 +356,6 @@
                     <option value="@zone.Id" selected="@(zone.Id == (string)ViewBag.UserTimeZoneId)">@zone.DisplayName (@zone.Id)</option>
                 }
             </select>
-            <span id="scheduledAtError" class="text-danger"></span>
         </div>
 
         <div class="mb-2">
@@ -409,6 +409,7 @@
 
  </div>
 
+<script src="~/js/schedule-time-validation.js" asp-append-version="true" defer></script>
 <script>
 
     let removeScheduleForm = null;
@@ -447,17 +448,6 @@
         document.querySelector('[name="recurrenceCount"]').disabled = !isRecurring;
     }
 
-
-    function validateScheduleTime() {
-        const el = document.getElementById("scheduledAt");
-        const err = document.getElementById("scheduledAtError");
-        if (!el.value || new Date(el.value) <= new Date()) {
-            err.textContent = "Scheduled time must be in the future.";
-            return false;
-        }
-        err.textContent = "";
-        return true;
-    }
 
     function updateMinutesDisplay() {
         const v = parseFloat(document.getElementById("scheduledHours").value);
