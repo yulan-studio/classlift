@@ -41,7 +41,8 @@ namespace Core.Repositories
 
         public async Task<IEnumerable<CourseViewModel>> GetAllAsync()
         {
-           
+            var registrations = CourseListRegistrations();
+
             return await _context.Courses
                 .Include(c => c.Coach)
                 .Include(c => c.Specialty)
@@ -62,10 +63,11 @@ namespace Core.Repositories
 
                     HourlyCost = c.HourlyCost,
                     SessionCost = c.SessionCost,
-                    RegisteredChildrenCount = _context.CourseEnrollments.Count(e =>
-                        e.CourseID == c.CourseID &&
-                        e.EnrollmentID_Ref == null &&
-                        (e.Status == "Registered" || e.Status == "Confirmed")), // Count root course registrations only; exclude group-session enrollments
+                    RegisteredChildrenCount = registrations
+                        .Where(e => e.CourseID == c.CourseID)
+                        .GroupBy(e => e.CourseID)
+                        .Select(group => (int?)group.Select(e => e.ChildID).Distinct().Count())
+                        .FirstOrDefault() ?? 0,
                     IsActive = c.IsActive,
                     CourseStatus = c.CourseStatus
                 })
@@ -82,6 +84,31 @@ namespace Core.Repositories
 
 
 
+
+        public async Task<List<CourseRegisteredStudentViewModel>> GetRegistrationRosterAsync(int courseId)
+        {
+            var registrations = await CourseListRegistrations()
+                .Where(e => e.CourseID == courseId)
+                .Select(e => new CourseRegisteredStudentViewModel
+                {
+                    ChildID = e.ChildID!.Value,
+                    Name = e.Child.Name,
+                    Status = e.Status
+                })
+                .ToListAsync();
+
+            return registrations
+                .GroupBy(student => student.ChildID)
+                .Select(group => group.OrderByDescending(student => student.Status == "Confirmed")
+                    .ThenByDescending(student => student.Status == "Registered")
+                    .First())
+                .OrderBy(student => student.Name)
+                .ToList();
+        }
+
+        private IQueryable<CourseEnrollment> CourseListRegistrations() => _context.CourseEnrollments
+            .Where(e => e.ChildID != null && e.EnrollmentID_Ref == null && e.ScheduledAt == null &&
+                (e.Status == "Registered" || e.Status == "Confirmed" || e.Status == "Completed"));
 
         // Get a course by ID
         public async Task<Course> GetAsync(int courseId)

@@ -44,6 +44,9 @@ namespace Core.Services
             return await _courseRepository.GetAllAsync();
         }
 
+        public Task<List<CourseRegisteredStudentViewModel>> GetRegistrationRosterAsync(int courseId) =>
+            _courseRepository.GetRegistrationRosterAsync(courseId);
+
         // Get a course by ID
         public async Task<Course> GetAsync(int courseId)
         {

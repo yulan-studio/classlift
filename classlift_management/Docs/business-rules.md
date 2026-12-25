@@ -114,6 +114,7 @@ This file is the concise, canonical record of business rules confirmed by the pr
 7. Progress report draft generation and approval are included with Standard Reporting and do not require the AI Enhancements feature.
 8. The Staff Reports page and its report data endpoints require the Advanced Reporting feature.
 9. The Payment Packages page and its package-management operations require the Credit Tracking feature. The Packages link remains visible, and organizations without the feature are informed that the Growth plan is required for Packages and Credit functionality.
+10. In Courses List, Registered counts each participant once per course if their course registration is Registered, Confirmed, or Completed. The linked roster includes the same participants and displays their registration status. Individual sessions do not count toward this total.
 
 ## Student progress
 

@@ -66,27 +66,7 @@ namespace Web.Controllers.Courses
         public async Task<IActionResult> Registrations(int courseId)
         {
             var course = await _courseService.GetAsync(courseId);
-            var registered = await _courseEnrollmentService.GetRegisteredEnrollmentsByCourseAsync(courseId);
-            var confirmed = await _courseEnrollmentService.GetRegisterationByCourseAsync(courseId);
-
-            var students = registered
-                .Where(enrollment => enrollment.ChildID.HasValue)
-                .Select(enrollment => new CourseRegisteredStudentViewModel
-                {
-                    ChildID = enrollment.ChildID!.Value,
-                    Name = enrollment.Child.Name,
-                    Status = "Registered"
-                })
-                .Concat(confirmed.Select(child => new CourseRegisteredStudentViewModel
-                {
-                    ChildID = child.ChildID,
-                    Name = child.Name,
-                    Status = "Confirmed"
-                }))
-                .GroupBy(student => student.ChildID)
-                .Select(group => group.OrderByDescending(student => student.Status == "Confirmed").First())
-                .OrderBy(student => student.Name)
-                .ToList();
+            var students = await _courseService.GetRegistrationRosterAsync(courseId);
 
             return View(new CourseRegistrationsViewModel
             {

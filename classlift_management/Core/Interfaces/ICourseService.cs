@@ -16,6 +16,7 @@ namespace Core.Interfaces
 
 
         Task<IEnumerable<CourseViewModel>> GetAllAsync();
+        Task<List<CourseRegisteredStudentViewModel>> GetRegistrationRosterAsync(int courseId);
 
 
         // Get a course by ID

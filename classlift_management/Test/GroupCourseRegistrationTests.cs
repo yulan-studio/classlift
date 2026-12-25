@@ -132,6 +132,9 @@ public class GroupCourseRegistrationTests
             .Select(enrollment => enrollment.Status)
             .ToListAsync();
         var sessionAfterCompletion = await context.CourseEnrollments.FindAsync(participantSession.EnrollmentID);
+        var courseRepository = new CourseRepository(context);
+        var courseListRow = (await courseRepository.GetAllAsync()).Single();
+        var roster = await courseRepository.GetRegistrationRosterAsync(data.Course.CourseID);
         Assert.Multiple(() =>
         {
             Assert.That(course!.CourseStatus, Is.EqualTo(expectedCourseStatus));
@@ -140,6 +143,11 @@ public class GroupCourseRegistrationTests
                 expectedRegistrationStatus, expectedRegistrationStatus, "Registered", "Canceled"
             }));
             Assert.That(sessionAfterCompletion!.Status, Is.EqualTo("OnLeave"));
+            Assert.That(courseListRow.RegisteredChildrenCount, Is.EqualTo(3));
+            Assert.That(roster.Select(participant => participant.Status), Is.EquivalentTo(new[]
+            {
+                expectedRegistrationStatus, expectedRegistrationStatus, "Registered"
+            }));
         });
 
         Assert.That(await repository.UpdateCompletedCoursesAsync(context, CancellationToken.None), Is.False);
