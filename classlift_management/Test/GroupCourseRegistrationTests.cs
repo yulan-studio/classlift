@@ -58,6 +58,93 @@ public class GroupCourseRegistrationTests
         });
     }
 
+    [TestCase(2, false, false, null, "Active", "Confirmed")]
+    [TestCase(1, true, false, null, "Active", "Confirmed")]
+    [TestCase(1, true, false, "Canceled", "Active", "Confirmed")]
+    [TestCase(3, true, false, null, "Active", "Confirmed")]
+    [TestCase(2, true, false, null, "Completed", "Completed")]
+    [TestCase(2, true, false, "Canceled", "Completed", "Completed")]
+    [TestCase(2, true, false, "Deleted", "Completed", "Completed")]
+    [TestCase(2, true, true, null, "Completed", "Completed")]
+    public async Task ConfirmedGroupRegistrationsFollowCourseCompletion(
+        int scheduledSessionCount,
+        bool allMasterSessionsCompleted,
+        bool courseAlreadyCompleted,
+        string? historicalSessionStatus,
+        string expectedCourseStatus,
+        string expectedRegistrationStatus)
+    {
+        await using var context = CreateContext();
+        var data = await SeedCourseAsync(context, configuredSessionCount: scheduledSessionCount);
+        var masterSessions = await context.CourseEnrollments.ToListAsync();
+        if (allMasterSessionsCompleted)
+        {
+            foreach (var session in masterSessions)
+                session.Status = "Completed";
+        }
+
+        if (courseAlreadyCompleted)
+        {
+            data.Course.CourseStatus = "Completed";
+            data.Course.IsActive = false;
+        }
+
+        if (historicalSessionStatus != null)
+        {
+            context.CourseEnrollments.Add(new CourseEnrollment
+            {
+                Course = data.Course,
+                ScheduledAt = DateTime.UtcNow,
+                Status = historicalSessionStatus
+            });
+        }
+
+        var registrations = new[] { "Confirmed", "Confirmed", "Registered", "Canceled" }
+            .Select(status => new CourseEnrollment
+            {
+                Course = data.Course,
+                Child = new Child { Name = status, City = data.Child.City, User = data.Child.User },
+                Status = status
+            })
+            .ToList();
+
+        var participantSession = new CourseEnrollment
+        {
+            Course = data.Course,
+            Child = registrations[0].Child,
+            EnrollmentID_Ref = masterSessions[0].EnrollmentID,
+            ScheduledAt = masterSessions[0].ScheduledAt,
+            Status = "OnLeave"
+        };
+        context.CourseEnrollments.AddRange(registrations);
+        context.CourseEnrollments.Add(participantSession);
+        await context.SaveChangesAsync();
+        context.ChangeTracker.Clear();
+
+        var repository = new CourseEnrollmentRepository(context);
+        await repository.UpdateCompletedCoursesAsync(context, CancellationToken.None);
+        context.ChangeTracker.Clear();
+
+        var course = await context.Courses.FindAsync(data.Course.CourseID);
+        var registrationIds = registrations.Select(registration => registration.EnrollmentID).ToList();
+        var statuses = await context.CourseEnrollments
+            .Where(enrollment => registrationIds.Contains(enrollment.EnrollmentID))
+            .Select(enrollment => enrollment.Status)
+            .ToListAsync();
+        var sessionAfterCompletion = await context.CourseEnrollments.FindAsync(participantSession.EnrollmentID);
+        Assert.Multiple(() =>
+        {
+            Assert.That(course!.CourseStatus, Is.EqualTo(expectedCourseStatus));
+            Assert.That(statuses, Is.EquivalentTo(new[]
+            {
+                expectedRegistrationStatus, expectedRegistrationStatus, "Registered", "Canceled"
+            }));
+            Assert.That(sessionAfterCompletion!.Status, Is.EqualTo("OnLeave"));
+        });
+
+        Assert.That(await repository.UpdateCompletedCoursesAsync(context, CancellationToken.None), Is.False);
+    }
+
     private static AppDbContext CreateContext()
     {
         var options = new DbContextOptionsBuilder<AppDbContext>()
