@@ -231,10 +231,18 @@ namespace Core.Repositories
             //    .Include(c => c.Coach)
             //    .Where(c => c.Coach.SpecialtyID == specialtyId && c.IsActive == true)  // ✅ Filter by Specialty
             //    .ToListAsync();
-            return await _context.Courses
-                .Where(c => c.SpecialtyID == specialtyId && c.IsActive)
+            return await CoursesOpenForRegistration()
+                .Where(c => c.SpecialtyID == specialtyId)
                 .ToListAsync();
         }
+
+        public Task<bool> CanAcceptRegistrationsAsync(int courseId) =>
+            CoursesOpenForRegistration().AnyAsync(course => course.CourseID == courseId);
+
+        // Use IsActive for both the Staff course picker and registration submissions.
+        // Completing a Group course sets IsActive to false.
+        private IQueryable<Course> CoursesOpenForRegistration() => _context.Courses
+            .Where(course => course.IsActive);
 
 
         public async Task<IEnumerable<Course>> GetActiveCourseByCoachBySpecialtyAsync(int coachId, int specialId)

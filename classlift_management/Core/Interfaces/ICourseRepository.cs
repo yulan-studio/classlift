@@ -22,6 +22,7 @@ namespace Core.Interfaces
 
         // Get a course by ID
         Task<Course> GetAsync(int courseId);
+        Task<bool> CanAcceptRegistrationsAsync(int courseId);
 
 
         // Add a new course

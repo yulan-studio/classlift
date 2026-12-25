@@ -206,6 +206,10 @@ namespace Core.Services
             if (child == null || course == null)
                 throw new ArgumentException("Invalid child or course.");
 
+            // A course can close after Staff loads the form. Check current availability before creating the enrollment.
+            if (!await _courseRepository.CanAcceptRegistrationsAsync(courseId))
+                throw new InvalidOperationException("This course is not open for registration.");
+
             // Validate the complete Group schedule before creating any registration data.
             await EnsureGroupCourseSessionsAreReadyForRegistrationAsync(course);
 

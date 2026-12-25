@@ -15,7 +15,7 @@ public class GroupCourseRegistrationTests
         string expectedMessage)
     {
         await using var context = CreateContext();
-        var data = await SeedCourseAsync(context, configuredSessionCount);
+        var data = await SeedCourseAsync(context, configuredSessionCount, hasCompletedSession: false);
         var service = CreateService(context);
 
         var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
@@ -34,11 +34,12 @@ public class GroupCourseRegistrationTests
         });
     }
 
-    [Test]
-    public async Task RegistrationSucceedsWhenConfiguredSessionCountMatches()
+    [TestCase(1)]
+    [TestCase(2)]
+    public async Task RegistrationSucceedsWhenCourseIsOpen(int configuredSessionCount)
     {
         await using var context = CreateContext();
-        var data = await SeedCourseAsync(context, configuredSessionCount: 2);
+        var data = await SeedCourseAsync(context, configuredSessionCount);
         var service = CreateService(context);
 
         var enrollmentId = await service.AddRegisteredEnrollmentAsync(
@@ -55,6 +56,32 @@ public class GroupCourseRegistrationTests
             Assert.That(registration!.ChildID, Is.EqualTo(data.Child.ChildID));
             Assert.That(registration.EnrollmentID_Ref, Is.Null);
             Assert.That(registration.Status, Is.EqualTo("Registered"));
+        });
+    }
+
+    [TestCase("Completed")]
+    [TestCase("Inactive")]
+    [TestCase("Active")]
+    public async Task UnavailableGroupCourseCannotBeSelectedOrRegistered(string courseStatus)
+    {
+        await using var context = CreateContext();
+        var data = await SeedCourseAsync(context, configuredSessionCount: 2);
+        data.Course.CourseStatus = courseStatus;
+        data.Course.IsActive = false;
+        await context.SaveChangesAsync();
+
+        var courseRepository = new CourseRepository(context);
+        var choices = await courseRepository.GetActiveCoursesBySpecialtyAsync(data.Course.SpecialtyID);
+        var service = CreateService(context);
+        var exception = Assert.ThrowsAsync<InvalidOperationException>(async () =>
+            await service.AddRegisteredEnrollmentAsync(
+                data.Child.ChildID, data.Course.CourseID, 0, "Registered", data.Staff));
+
+        Assert.Multiple(() =>
+        {
+            Assert.That(choices, Is.Empty);
+            Assert.That(exception!.Message, Is.EqualTo("This course is not open for registration."));
+            Assert.That(context.CourseEnrollments.Any(e => e.ChildID == data.Child.ChildID), Is.False);
         });
     }
 
@@ -138,6 +165,7 @@ public class GroupCourseRegistrationTests
         Assert.Multiple(() =>
         {
             Assert.That(course!.CourseStatus, Is.EqualTo(expectedCourseStatus));
+            Assert.That(course.IsActive, Is.EqualTo(expectedCourseStatus == "Active"));
             Assert.That(statuses, Is.EquivalentTo(new[]
             {
                 expectedRegistrationStatus, expectedRegistrationStatus, "Registered", "Canceled"
@@ -169,7 +197,8 @@ public class GroupCourseRegistrationTests
 
     private static async Task<(User Staff, Child Child, Course Course)> SeedCourseAsync(
         AppDbContext context,
-        int configuredSessionCount)
+        int configuredSessionCount,
+        bool hasCompletedSession = true)
     {
         var staff = new User
         {
@@ -228,7 +257,7 @@ public class GroupCourseRegistrationTests
                 CourseID = course.CourseID,
                 Course = course,
                 Child = null!,
-                Status = index == 0 ? "Completed" : "Open",
+                Status = hasCompletedSession && index == 0 ? "Completed" : "Open",
                 ScheduledAt = DateTime.UtcNow.AddDays(index + 1),
                 CreatedBy = staff.Id,
                 CreatedByUser = staff
